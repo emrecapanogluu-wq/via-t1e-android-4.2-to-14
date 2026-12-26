@@ -1,0 +1,4 @@
+#!/bin/bash
+# Open the camera and leave it quickly N times; count late buffers, drain timeouts and ANRs. Usage: kamhiz.sh <label> [n]
+A="adb"; m="t1e-kam-$1-$$"
+$A shell "log -t t1ekam $m; for i in \$(seq ${2:-6}); do am start -W -n com.android.camera2/com.android.camera.CameraLauncher >/dev/null; [ \$((i%2)) = 0 ] && sleep 1; am start -n org.lineageos.glimpse/.MainActivity >/dev/null; sleep 1; done; sleep 6; input keyevent KEYCODE_HOME; logcat -d -b main,system,events > /data/local/tmp/kam.txt; sed -n '/$m/,\$p' /data/local/tmp/kam.txt > /data/local/tmp/kam2.txt; echo \"$1 gec_bellek=\$(grep -c 'buffer request finish timeout' /data/local/tmp/kam2.txt) kapanis_takildi=\$(grep -c 'waiting for HAL to drain' /data/local/tmp/kam2.txt) donma=\$(grep -c am_anr /data/local/tmp/kam2.txt) cokme=\$(grep -c am_crash /data/local/tmp/kam2.txt)\"; rm /data/local/tmp/kam.txt /data/local/tmp/kam2.txt; pidof android.hardware.camera.provider-t1e-service"

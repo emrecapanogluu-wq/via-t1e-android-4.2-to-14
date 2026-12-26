@@ -1,0 +1,141 @@
+# Casper VIA T1E → Android 14 (LineageOS 21)
+
+Bringing **Android 14** to the **Casper VIA T1E** — an 8.9", Intel Atom
+"Clover Trail+" tablet that shipped in 2013 with Android 4.2.2 and never
+received another update.
+
+No Android 14 build exists for this tablet by name. This repository documents,
+stage by stage, how one was **built from source, ported, flashed, debugged and
+tuned** until the device became usable for daily tasks again — and how someone
+could repeat the process for a similar device.
+
+> **Result:** Android 14 builds, installs and boots on the T1E with hardware
+> accelerated graphics (real PowerVR SGX544 driver, not a software renderer),
+> hardware H.264 video decode, and ARM-app translation. Audio, Wi-Fi, Bluetooth,
+> touch, sleep/wake, charging, rotation and the Play Store all work. See
+> [Test results](docs/09-test-results.md) for what is verified and what is still open.
+
+<p align="center"><em>A ~13-year-old x86 tablet jumping from Android 4.2.2 (2013) to Android 14 (2023).</em></p>
+
+---
+
+## The device
+
+| | |
+|---|---|
+| **Marketed as** | Casper VIA T1E (Turkey) |
+| **Actually** | Rebrand of **Ramos i9** ("CA" variant) — [how we found out](docs/01-device-identification.md) |
+| **SoC** | Intel Atom **Z2580** "Clover Trail+" — x86, 32-bit, 2 cores / 4 threads, up to 2.0 GHz |
+| **GPU** | PowerVR **SGX544MP2** |
+| **RAM** | 2 GB |
+| **Display** | 8.9" **1920×1200** IPS, panel `LTL089CL02` (MIPI-DSI) |
+| **Touch** | FocalTech `ft5x0x` capacitive, 10-point |
+| **Wi-Fi / BT** | Broadcom **BCM4330** (`bcmdhd`) |
+| **Audio** | Cirrus Logic **CS42L73** codec |
+| **Cameras** | OmniVision **OV5645** (rear) + **OV2675** (front) |
+| **Power** | Charger `SMB347`, fuel gauge `MAX17047` |
+| **Storage** | eMMC, `system` partition **1 GiB** |
+| **Stock** | Android **4.2.2**, Linux **3.4.34**, OSIP signed boot, `droidboot` 0.5 bootloader |
+| **New** | LineageOS **21** (Android 14), Linux **3.10.107** |
+
+Full teardown of the hardware and partition layout: [docs/02-hardware-specs.md](docs/02-hardware-specs.md).
+
+---
+
+## How it was done, in one paragraph
+
+The T1E has no device tree of its own, so we **forked a project for a phone built
+on the same SoC family** — [`furkngld/lineage-21.0-asus-T00F`](https://github.com/furkngld/lineage-21.0-asus-T00F)
+(ASUS Zenfone 5 / A500CG). That project had already solved the hardest parts for
+this chip on Android 14: the real SGX544 graphics driver, hardware video decode,
+and Houdini ARM translation. Our job was the **device-specific port** — the T1E's
+panel, touch, sensors, Wi-Fi, audio, charger and cameras — on top of it. We built
+the ROM on a Linux build host, achieved root on the stock bootloader, ran our
+custom kernel with **kexec**, then spent most of the time debugging the first boot
+and the hardware bring-up on the real tablet.
+
+---
+
+## Documentation
+
+Read these in order; each is a stage of the project.
+
+| # | Stage | What's inside |
+|---|---|---|
+| 01 | [Device identification](docs/01-device-identification.md) | Proving the T1E is a Ramos i9; why that matters |
+| 02 | [Hardware & partitions](docs/02-hardware-specs.md) | Full SoC/peripheral map, partition table, boot format |
+| 03 | [Backup & recovery net](docs/03-backup-and-recovery.md) | What to save **before** touching anything, and how to roll back |
+| 04 | [Building Android 14](docs/04-building-android-14.md) | Source sync, kernel port, device tree, producing the ROM |
+| 05 | [Root & the bootloader](docs/05-root-and-bootloader.md) | The signed-bootloader problem and how a custom kernel actually runs |
+| 06 | [First-boot debugging](docs/06-first-boot-debugging.md) | The five failures that kept it from booting, and the fixes |
+| 07 | [Hardware bring-up](docs/07-hardware-bringup.md) | Display flicker, touch-after-sleep, eMMC, audio, Wi-Fi/BT, camera, charging |
+| 08 | [Performance tuning](docs/08-performance-tuning.md) | Why it was slow, and the memory/scheduler/resolution work that fixed it |
+| 09 | [Test results](docs/09-test-results.md) | ✅ what works, ⚠️ what's partial, ❌ what's still open |
+| 10 | [AI-assisted workflow](docs/10-ai-workflow.md) | Which AI tool did what, and the (cleaned-up) prompts used |
+| 11 | [Boot logo](docs/11-boot-logo.md) | Replacing the splash safely, without touching the signed boot image |
+| 12 | [Porting to another device](docs/12-porting-to-another-device.md) | A generic playbook for a different tablet, with or without AI help |
+|  — | [Glossary](docs/glossary.md) | Plain-language explanations: root, bootloader, kexec, OSIP, fastboot … |
+
+New to all this? Start with the [Glossary](docs/glossary.md), then
+[Porting to another device](docs/12-porting-to-another-device.md).
+
+---
+
+## What's in this repository
+
+```
+docs/            Full written history and the porting playbook (start here)
+kernel/          Kernel port: patches, defconfig, build helper
+device/          Device-tree overlay patch (on top of the T00F base project)
+src/             Small C programs written for this project (root, kexec launcher, logo, diagnostics)
+boot-logo/       Tools to generate a custom splash + boot animation
+scripts/         The install / test / benchmark scripts used throughout (49 of them)
+CHANGELOG.md     Dated engineering log, newest first
+```
+
+**Built binaries** (kernel `bzImage`, `recovery.img`, `boot.img`) are published on
+the [Releases](../../releases) page, not committed to git. See
+[RELEASES.md](RELEASES.md) for how to attach them.
+
+---
+
+## What is deliberately **not** here
+
+For legal and privacy reasons, these are documented but never redistributed:
+
+- **The full ROM `.zip` and `system` images** — too large for git, and they bundle
+  components that cannot be redistributed. You build your own from the sources here.
+- **Stock Casper/Ramos firmware** — copyrighted. Get it from the vendor; see
+  [docs/03](docs/03-backup-and-recovery.md).
+- **Google apps / Play Store (GApps/GMS)** — Google's, not ours to distribute. The
+  approach is described; the binaries are not included.
+- **Per-device secrets** — the tablet's `factory`/`config` partitions (Wi-Fi/BT MAC
+  addresses, calibration), personal keys, build-host and network details. These stay
+  on the owner's machine.
+
+---
+
+## ⚠️ Warnings before you try this
+
+- **This can brick a device.** Everything here was done on a spare tablet whose data
+  did not matter. Have the [recovery net](docs/03-backup-and-recovery.md) ready first.
+- **Never flash another model's `IFWI`, `DnX` or `droidboot`.** The low-level
+  firmware is board-specific; the wrong one is the one genuinely unrecoverable mistake.
+  See [docs/03](docs/03-backup-and-recovery.md).
+- **The bootloader-unlock / root step is device-specific and yours to perform.** This
+  project documents *what happened* on this tablet; it is not an exploit kit. For a
+  different device, use the published community tool for *that* device. See
+  [docs/05](docs/05-root-and-bootloader.md).
+- Everything in `scripts/` was written for this exact tablet and a build tree that is
+  not shipped here. Read before running; treat them as worked examples, not a CLI.
+- **This is a bring-up / debug build** (SELinux permissive, `adb` forced on, root
+  present) — fine for development, not hardened for daily use. Harden it first:
+  see [SECURITY.md](SECURITY.md).
+
+## License
+
+See [LICENSE](LICENSE). In short: original documentation, scripts and tooling are
+MIT. Kernel patches are derivative works of the Linux kernel and are **GPL-2.0**.
+The device-tree patch derives from the upstream LineageOS / `asus-T00F` project and
+keeps its upstream license. This project is an independent, non-commercial effort and
+is not affiliated with Casper, Ramos, ASUS, Google or the LineageOS project.

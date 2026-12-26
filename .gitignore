@@ -1,0 +1,35 @@
+# Built binaries — published on the Releases page, not committed
+dist/
+*.img
+*.img.gz
+*.sqfs
+*.zip
+bzImage*
+boot.img
+recovery.img
+ramdisk.img
+
+# but DO keep the patch archives (they are sources, not build output)
+!kernel/patches/*.patch.gz
+!device/patches/*.patch.gz
+
+# Stock firmware, system images, Google apps — never committed (size + redistribution)
+stok-rom/
+system*
+*.apex
+
+# Per-device secrets — never committed
+factory.img
+config.img
+*adbkey*
+*.pem
+*.key
+id_*
+*_ed25519*
+
+# OS / editor noise
+.DS_Store
+__pycache__/
+*.pyc
+*.o
+*.out

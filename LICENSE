@@ -1,0 +1,56 @@
+This repository contains components under different licenses.
+
+================================================================================
+1. Original documentation, scripts and tooling  —  MIT License
+================================================================================
+
+Applies to: docs/, scripts/, src/, boot-logo/ (the *.c and *.py written for this
+project), the READMEs and CHANGELOG, and this repository's structure.
+
+Copyright (c) 2026 The Casper VIA T1E Android 14 project contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+2. Kernel patches  —  GPL-2.0
+================================================================================
+
+Everything under kernel/patches/ is a derivative work of the Linux kernel and
+is licensed under the GNU General Public License version 2, the same license as
+the Linux kernel. See https://www.kernel.org/ and the COPYING file of the
+kernel source these patches apply to.
+
+================================================================================
+3. Device-tree overlay  —  upstream license
+================================================================================
+
+device/patches/t1e-device-all.patch.gz is a derivative of the upstream
+LineageOS / asus-T00F device tree and is governed by that project's license
+(Apache-2.0 for the LineageOS portions, and the respective upstream licenses of
+any files it modifies).
+
+================================================================================
+Not included / third-party
+================================================================================
+
+Stock Casper/Ramos firmware, Google apps/services, and any per-device data are
+NOT part of this repository and retain their own owners' rights. This project is
+independent and not affiliated with Casper, Ramos, ASUS, Intel, Imagination,
+Google or the LineageOS project. Product and company names are used only to
+identify the hardware and software involved.
