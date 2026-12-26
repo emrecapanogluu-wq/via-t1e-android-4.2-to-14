@@ -1,121 +1,188 @@
-# 12 · Porting to another device — a playbook
+# 12 · Porting to another device
 
-Want to do this for *your* old tablet? This is the generic process, distilled from
-the T1E project. It won't be push-button — every device differs — but the shape of
-the work is the same, and following the order below avoids most of the pain.
+**English** · [Türkçe](12-porting-to-another-device.tr.md)
 
-> **First, a reality check.** Not every device is feasible. If its bootloader can't
-> be worked with safely, or no project exists for its SoC, the outcome may be
-> "this one can't be done." That's a valid result, not a failure of effort.
+How to do this on a different tablet or phone, old or new. The order of the steps stays
+the same. What changes is how you start your own system, and which existing project you
+build on.
 
-## Phase 0 — Decide if it's worth it
+> **Use a spare device.** A wrong write can brick it, and unlocking erases it.
 
-- Is the device a **spare** whose data you can lose? If not, stop, or get a second
-  unit to experiment on.
-- Can you find **any** custom-Android project for its **SoC family** (not necessarily
-  the exact model)? That existing work is what makes the project possible. If there's
-  nothing, it's a research expedition, not a port.
+## The route
 
-## Phase 1 — Identify the device (don't skip this)
-
-Cheap tablets are rebrands. Find the real reference design:
-
-```sh
-adb shell getprop | grep -Ei 'product|model|hardware|board|platform'
-# search the stock /system for brand strings:
-adb shell su -c "grep -rsil 'ramos\|lenovo\|asus\|<suspected brand>' /system/lib /system/*.prop"
-# note the bootloader / firmware version strings too
+```mermaid
+flowchart TD
+  A["1 · Identify the device"] --> B{"Is there already a ROM<br/>for this exact model?"}
+  B -->|"yes"| C["Install that one.<br/>You do not need a port"]
+  B -->|"no"| D{"Can the bootloader<br/>be unlocked?"}
+  D -->|"yes"| E{"Treble device,<br/>Android 9 or newer?"}
+  E -->|"yes"| F["Route A<br/>try a GSI"]
+  E -->|"no"| G["Route B<br/>port from a similar device"]
+  D -->|"no"| H{"Is there a published method<br/>for this exact model?"}
+  H -->|"yes"| G
+  H -->|"no"| I["Stop.<br/>Use another device"]
 ```
 
-The reference-design name (for the T1E, `redhookbay`) is your search key. See
-[01](01-device-identification.md).
+| Route | What it is | Effort |
+|---|---|---|
+| **Existing ROM** | LineageOS or a community build for your exact model | Lowest |
+| **A: GSI** | A generic system image. Your phone keeps its own kernel and vendor drivers | Low to medium |
+| **B: Port** | A project for the same chip, plus your device's own drivers. This is what the T1E needed | High |
 
-## Phase 2 — Build the recovery net *before* anything else
+## Step 1: Identify the device
 
-- Obtain and verify the **stock firmware** (so you can go back).
-- Back up the **whole `/system`**.
-- Back up the **`factory`/`config`-style partitions** that hold MAC addresses and
-  calibration — these are **not** in the stock ROM. Keep them off-device and private.
-- Write and dry-run a **restore** path to the bootloader.
-- **Never flash another device's low-level firmware** (IFWI/DnX/aboot/bootloader).
+Everything else depends on these answers. Nothing here changes the device:
 
-Full detail: [03](03-backup-and-recovery.md). **Do not proceed until you can roll
-back.**
+```sh
+adb shell getprop ro.product.model
+adb shell getprop ro.board.platform             # chip family: your main search term
+adb shell getprop ro.build.version.release      # Android version now
+adb shell getprop ro.product.first_api_level    # version it launched with (may be empty)
+adb shell getprop ro.product.cpu.abilist        # 32-bit, 64-bit or x86
+adb shell uname -r                              # kernel version
+adb shell getprop ro.treble.enabled             # true = Treble
+adb shell getprop ro.boot.slot_suffix           # _a or _b = A/B slots
+adb shell getprop ro.boot.dynamic_partitions    # true = "super" partition
+```
 
-## Phase 3 — Pick a base and build
+Cheap tablets are often rebrands, so also search the stock `/system` for other brand
+names. That is how the T1E turned out to be a Ramos i9 ([01](01-device-identification.md)).
 
-- Fork the **closest project on the same SoC** (for us: a Zenfone 5 LineageOS 21
-  tree). It carries the hardest parts — the GPU driver, video decode, app
-  translation.
-- Build on a **Linux host or CI**, not a laptop; never on a case-insensitive
-  filesystem.
-- Port your device's **own drivers** (panel, touch, sensors, Wi-Fi, audio, charger,
-  cameras) from the stock kernel source into the base project's kernel.
-- Overlay a **device tree** for your resolution, radios present/absent, and HALs.
-- **Milestone:** build a `recovery.img` with your kernel *before* writing anything —
-  it proves your drivers compile and pack.
+**Done when** you know the chip, the kernel version, the launch version and the real model.
 
-Detail: [04](04-building-android-14.md).
+## Step 2: Prepare the way back
 
-## Phase 4 — Root & run your kernel (the device-specific wall)
+1. Get the stock firmware for your **exact** model and check its checksum.
+2. Back up the partitions that are unique to your unit: calibration, MAC addresses and,
+   on phones, the modem data that holds the IMEI. The stock firmware does not contain them.
+3. Find out how to reach the flashing mode with the buttons only.
+4. Write down the restore commands.
 
-This is the part that varies most by device, and the part that is **yours** to do
-with the published tooling for *your* device:
+**Done when** you could restore the device even if Android no longer starts. See
+[03](03-backup-and-recovery.md).
 
-- Learn how your bootloader behaves: is it locked? does it enforce signed `boot`? is
-  `fastboot boot` available? (On the T1E: locked, signed-boot enforced, `fastboot
-  boot` stubbed.)
-- Find the **least invasive** route to running code — on the T1E it was an unsigned
-  `fastboot flash system` for root, then **kexec** from a recovery to run the custom
-  kernel, never touching `boot`/`recovery`/firmware. Your device may differ.
-- Prefer methods that stay **reversible** (inside `system`) over flashing signed
-  partitions.
+## Step 3: Check the bootloader
 
-Detail and the boundaries: [05](05-root-and-bootloader.md).
+- **It can be unlocked:** follow the maker's own procedure. On devices with standard
+  fastboot it is `fastboot flashing unlock`. It erases user data.
+- **It is locked for good:** look for a published method for your exact model. Without one,
+  stop here. A method for another model can brick yours.
 
-## Phase 5 — Make it boot, one failure at a time
+The T1E was a special case: it rejects unsigned `boot` images but accepted an unsigned
+`system`, so our kernel starts through `kexec` ([05](05-root-and-bootloader.md)). Do not
+expect that on other devices.
 
-Expect several first-boot failures (ART runtime, SurfaceFlinger, HIDL, netd, the
-watchdog were ours). The method that works:
+## Step 4: Route A, try a GSI
 
-1. Install, boot, and **capture the device's own `logcat`/`dmesg` up to the hang.**
-2. Fix the **last** thing that happened, not the first suspicious-looking line.
-3. After every reboot, make sure `adb root` succeeds **before** reading logs, or
-   you'll get empty logs and false "0 errors."
-4. Change **one thing per flash.**
+For devices with Treble that run Android 9 or newer and have an unlocked bootloader.
 
-Our five fixes: [06](06-first-boot-debugging.md).
+1. Pick the image that matches your CPU (`arm64`, `arm` or `x86_64`).
+2. Follow the current [GSI instructions](https://source.android.com/docs/core/tests/vts/gsi)
+   and your maker's flashing notes.
+3. Test calls, camera, sound, fingerprint and sleep before you rely on it.
 
-## Phase 6 — Bring up the hardware
+**Done when** the home screen appears. If a few parts fail, fix those. If it does not boot,
+go to Route B.
 
-Go peripheral by peripheral, with evidence for each cause. Watch for the classics:
-display timing/flicker, power-rail brownouts, touch-after-sleep, suspend blockers,
-audio amp GPIOs, vmalloc size. Detail: [07](07-hardware-bringup.md).
+## Step 5: Route B, port from a similar device
 
-## Phase 7 — Tune for the hardware you have
+1. **Find a base:** a working project for the **same chip**, with the Android version you want.
+2. **Build it unchanged** on a Linux machine. This proves that your build setup works.
+3. **Add your device:** screen, touch, storage and charger first, then Wi-Fi and sound,
+   cameras last. The drivers come from your maker's kernel source.
+4. **Try it without a permanent write** if the device allows it, for example with
+   `fastboot boot`.
+5. **Install, read the log, fix the last failure, repeat.** Change one thing at a time.
 
-The biggest lever is usually **render resolution**; then **memory** (reclaim rules,
-cached-process cap); then compositor allocations and `dex2oat` threads. Measure every
-change and **drop the ones that don't help** instead of shipping them on faith.
-Detail: [08](08-performance-tuning.md).
+**Done when** the home screen appears and survives a reboot. See
+[04](04-building-android-14.md), [06](06-first-boot-debugging.md) and
+[07](07-hardware-bringup.md).
 
-## Doing it with an AI assistant and keeping it reliable
+## What changes with the age of the device
 
-An AI assistant can do most of the hands-on work, but only if you hold the line on
-discipline (we learned this the hard way — [10](10-ai-workflow.md)):
+Look up the version the device **launched** with. An update does not always add the newer
+layout.
 
-- **Brief it with the real device facts** (Phase 1 output) and point it at a status
-  file, not a wall of re-explanation.
-- **Separate roles:** let one context build/reason host-side, another drive the
-  physical device. Keep risky on-device actions in one place.
-- **Demand a captured device log for every "it works."** No log, no claim.
-- **One variable per test; confirm each irreversible write separately.**
-- **Keep a dated engineering log** (newest first) so the next session — human or AI —
-  resumes from facts, not memory. See [`CHANGELOG.md`](../CHANGELOG.md).
+| Launched with | What is different | What it means for you |
+|---|---|---|
+| **4.x to 7** | No Treble. Drivers and system are mixed together. Old 3.x or 4.x kernel | Route B only. Expect kernel backports, as on the T1E |
+| **8 to 9** | Treble: vendor drivers are separate from the system | A GSI is possible from Android 9 |
+| **10 to 11** | `system` and `vendor` live inside one `super` partition | Flash them from `fastbootd`, not from the bootloader |
+| **12** | Generic kernel (GKI) on devices with kernel 5.10 or newer | Device drivers are kernel modules. Keep the maker's `vendor_boot` |
+| **13 and newer** | The generic ramdisk moved to `init_boot` | Root tools patch `init_boot`, not `boot` |
 
-## The one rule that never bends
+## What changes with the Android version you want
 
-> Back up `factory`/`config`. Keep a tested rollback. Never write another device's
-> IFWI/DnX/bootloader. Everything else is recoverable; that is not.
+The kernel is usually the limit:
 
-See the [Glossary](glossary.md) for any term above you're unsure about.
+| Target | Kernel to expect |
+|---|---|
+| **Android 14** (LineageOS 21) | Our 3.10 kernel works, but only with [platform patches](../platform/) and without eBPF, so per-app data limits are not available |
+| **Android 15** (LineageOS 22) | LineageOS 22.2 still supported many devices on 4.4 and 4.9 |
+| **Android 16** (LineageOS 23) | Needs 5.4, or an older kernel with the eBPF features added. In late 2025 that work existed down to 4.14 |
+
+A lower target is often the better choice. With 2 GB of RAM or less, an older Android
+version leaves more memory for apps.
+
+## Phone or tablet?
+
+| Phones add | Why it matters |
+|---|---|
+| Modem, SIM, calls, VoLTE | Often the hardest part. Check emergency calls before daily use |
+| IMEI and modem calibration | Back them up first and never copy them from another phone |
+| Fingerprint, NFC, several cameras | They depend on the maker's closed drivers |
+| Banking apps | Many refuse to run on an unlocked or rooted device |
+
+Tools differ by brand too. Many devices use `fastboot`, while Samsung uses its own Download
+mode. Unlocking rules differ by brand, model and country.
+
+## Working with an AI assistant
+
+Start with the facts from Step 1. You can paste this:
+
+```text
+I want to install a newer Android version on this device. It is a spare; its data can be lost.
+
+Model / real model:
+Chip (ro.board.platform):
+Android now / launched with:
+Kernel (uname -r):
+Treble / A-B slots / dynamic partitions:
+Bootloader: locked / unlocked / unknown
+Stock firmware available: yes / no
+Backups made:
+
+Rules:
+1. First search for an existing ROM for this exact model, then for the same chip.
+2. Show me the source for every file and command you suggest.
+3. Do not write to the device before I confirm that exact command.
+4. Never use a bootloader or firmware file from another model.
+5. Change one thing per test, and show the device log before you say it works.
+```
+
+Keep a dated log of what was tried ([our changelog](../CHANGELOG.md) is an example). The
+mistakes we made with AI tools are in [10](10-ai-workflow.md).
+
+## When to stop
+
+- The bootloader is locked and no method exists for your exact model.
+- You cannot get the stock firmware.
+- There is no kernel source and no project for the same chip.
+
+## Rules that apply to every device
+
+1. Never write a bootloader or low-level firmware file from another model.
+2. Never relock the bootloader while a modified system is installed.
+3. Do not flash an older bootloader. Rollback protection can stop the device from starting.
+4. Do not flash a patched boot image that someone else made, even for the same model.
+
+## Sources
+
+[GSI](https://source.android.com/docs/core/tests/vts/gsi) ·
+[Dynamic partitions](https://source.android.com/docs/core/ota/dynamic_partitions/implement) ·
+[Generic boot partition](https://source.android.com/docs/core/architecture/partitions/generic-boot) ·
+[Device state](https://source.android.com/docs/security/features/verifiedboot/device-state) ·
+[Magisk installation](https://topjohnwu.github.io/Magisk/install.html) ·
+[LineageOS 23 announcement, community copy](https://community.e.foundation/t/lineage-23-primetime-release/76174)
+
+Unknown word? See the [Glossary](glossary.md).

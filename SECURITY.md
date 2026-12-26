@@ -27,8 +27,8 @@ not ship or daily-drive it as-is.** Before a non-debug build, harden the followi
 
 Per-device secrets never belong in a public repo and are not here: the device
 serial, Wi-Fi/BT MAC addresses, the `factory`/`config` calibration partitions,
-personal adb keys, and network details. The published images do carry the generic
-build user and host names that the build tools write into them. The stock firmware and
+personal adb keys, and network details. Host names in the published images are
+generic placeholders. The stock firmware and
 Google apps are excluded for copyright, not only size. See the
 [README](README.md#what-is-deliberately-not-here).
 

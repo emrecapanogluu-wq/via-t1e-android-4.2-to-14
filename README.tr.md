@@ -30,8 +30,19 @@ izleyebileceğini anlatıyor.
 > çözme** ve **ARM uygulama çevirisi** çalışıyor. Ses, Wi-Fi, Bluetooth, dokunmatik,
 > uyku/uyanma, şarj, ekran döndürme ve Play Store çalışıyor.
 
-> **Not:** Ayrıntılı teknik dokümanlar (`docs/`) **İngilizce**dir. Bu sayfa genel bir
-> özettir.
+> **Not:** Ayrıntılı teknik dokümanlar (`docs/`) **İngilizce**dir; başka cihaza uyarlama
+> rehberi Türkçe de var. Bu sayfa genel bir özettir.
+
+## Nereden başlamalı
+
+| Ne istiyorsun | Ne okumalısın |
+|---|---|
+| **Başka bir tablet veya telefonda** yapmak | [Uyarlama rehberi](docs/12-porting-to-another-device.tr.md) (Türkçe): karar şeması ve beş adım |
+| **T1E veya Ramos i9'da** yapmak | [Yedek](docs/03-backup-and-recovery.md) → [Derleme](docs/04-building-android-14.md) → [Root ve bootloader](docs/05-root-and-bootloader.md) → [Kontrol listesi](docs/first-run-checklist.md) |
+| **Neyin çalıştığını** görmek | [Test sonuçları](docs/09-test-results.md) |
+| Bir **kelimeye** bakmak | [Sözlük](docs/glossary.md) |
+
+Burada kurulmaya hazır bir ROM dosyası yok; kendin derlersin.
 
 ## Ekran görüntüleri
 
@@ -142,7 +153,7 @@ Kaydırma sırasında takılan kare oranı (ana ekran): 1920×1200'de %23–24, 
 | 09 | [Test sonuçları](docs/09-test-results.md) |
 | 10 | [AI destekli iş akışı + verilen promptlar](docs/10-ai-workflow.md) |
 | 11 | [Açılış logosu](docs/11-boot-logo.md) |
-| 12 | [Başka bir cihaza port rehberi](docs/12-porting-to-another-device.md) |
+| 12 | [Başka bir cihaza port rehberi](docs/12-porting-to-another-device.tr.md) |
 |  — | [Sözlük (root, bootloader, kexec…)](docs/glossary.md) |
 
 **Ayrıca:** [İlk kurulum kontrol listesi](docs/first-run-checklist.md) ·
@@ -151,8 +162,6 @@ Kaydırma sırasında takılan kare oranı (ana ekran): 1920×1200'de %23–24, 
 [Güvenlik notları](SECURITY.md) ·
 [İndirmeler](RELEASES.md)
 
-Yeni başlıyorsan önce [Sözlük](docs/glossary.md), sonra
-[başka cihaza port rehberini](docs/12-porting-to-another-device.md) oku.
 
 ## Denemeden önce
 
@@ -175,7 +184,7 @@ bir çalışmadır; Casper, Ramos, ASUS, Google veya LineageOS ile bağlantılı
 ---
 
 <p align="center">
-  <a href="docs/12-porting-to-another-device.md">Kendi cihazına port et</a> &nbsp;·&nbsp;
+  <a href="docs/12-porting-to-another-device.tr.md">Kendi cihazına port et</a> &nbsp;·&nbsp;
   <a href="FAQ.md">SSS</a> &nbsp;·&nbsp;
   <a href="SOURCES.md">Kaynaklar</a> &nbsp;·&nbsp;
   <a href="docs/glossary.md">Sözlük</a> &nbsp;·&nbsp;

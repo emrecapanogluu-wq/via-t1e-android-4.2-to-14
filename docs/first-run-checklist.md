@@ -7,7 +7,7 @@ once you have root (the root step is the device owner's — see
 ## 0 · Prep
 - [ ] Battery at least 70 %, a good USB cable
 - [ ] ROM built from source, checksums recorded ([04 · Building](04-building-android-14.md))
-- [ ] Stock images and the restore scripts ready ([03 · Backup & recovery](03-backup-and-recovery.md))
+- [ ] Stock images and the restore script ready ([03 · Backup & recovery](03-backup-and-recovery.md))
 - [ ] `adb` connects to the T1E and only the T1E
 
 ## 1 · Read-only verification (nothing is written)
@@ -32,8 +32,7 @@ should return.
 ## 3 · Install (wipes the tablet — confirm first)
 - [ ] All of step 2 passed
 - [ ] ROM updater writes only `system`; `data` and `cache` are formatted separately
-- [ ] After install, the tablet boots **only** via the custom kernel (stock kernel
-      can't boot this system)
+- [ ] After install, Android 14 starts **only** through the custom kernel
 - [ ] Writing the `boot` partition: only with a separate, explicit decision
 
 **Rollback:** boot to `droidboot` and run `surgical-restore`

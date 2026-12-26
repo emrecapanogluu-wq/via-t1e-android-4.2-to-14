@@ -41,6 +41,17 @@ could repeat the process for a similar device.
 > touch, sleep/wake, charging, rotation and the Play Store all work. See
 > [Test results](docs/09-test-results.md) for what is verified and what is still open.
 
+## Start here
+
+| You want to | Read |
+|---|---|
+| Do this on **another tablet or phone** | [Porting guide](docs/12-porting-to-another-device.md): a decision chart, then five steps |
+| Do this on a **T1E or Ramos i9** | [Backup](docs/03-backup-and-recovery.md) → [Build](docs/04-building-android-14.md) → [Root and bootloader](docs/05-root-and-bootloader.md) → [First-run checklist](docs/first-run-checklist.md) |
+| See **what works** | [Test results](docs/09-test-results.md) |
+| Look up a **word** | [Glossary](docs/glossary.md) |
+
+There is no ready-to-install ROM file here. You build it yourself.
+
 ## Screenshots
 
 Captured on the tablet itself. The interface language is Turkish.
@@ -159,7 +170,7 @@ Read these in order; each is a stage of the project.
 | 09 | [Test results](docs/09-test-results.md) | what works, what's partial, what's still open |
 | 10 | [AI-assisted workflow](docs/10-ai-workflow.md) | Which AI tool did what, and the (cleaned-up) prompts used |
 | 11 | [Boot logo](docs/11-boot-logo.md) | Replacing the splash safely, without touching the signed boot image |
-| 12 | [Porting to another device](docs/12-porting-to-another-device.md) | A generic playbook for a different tablet, with or without AI help |
+| 12 | [Porting to another device](docs/12-porting-to-another-device.md) | Another tablet or phone, older or newer Android, with or without AI |
 |  — | [Glossary](docs/glossary.md) | Plain-language explanations: root, bootloader, kexec, OSIP, fastboot … |
 
 **Also:** [First-run checklist](docs/first-run-checklist.md) ·
@@ -167,9 +178,6 @@ Read these in order; each is a stage of the project.
 [Sources & credits](SOURCES.md) ·
 [Security notes](SECURITY.md) ·
 [Release downloads](RELEASES.md)
-
-New to all this? Start with the [Glossary](docs/glossary.md), then
-[Porting to another device](docs/12-porting-to-another-device.md).
 
 ---
 

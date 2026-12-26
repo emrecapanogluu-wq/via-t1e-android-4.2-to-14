@@ -13,6 +13,10 @@ locally under `dist/` (git-ignored) and attached to a GitHub
 | `boot-t1e.img` | **Not tested on the tablet; do not flash.** Early OSIP boot image with kernel build #4. The bootloader rejects unsigned boot images. |
 | `SHA256SUMS` | Checksums for the three images. |
 
+> On 27 Dec 2026 the build host name in `bzImage-t1e` and `recovery-t1e.img` was replaced
+> with a placeholder. Only those letters and the checksums or padding around them changed;
+> no code did. The edited kernel file itself has not been started on the tablet yet.
+
 > Not published: the full ROM `.zip` and `system` images (redistribution + size),
 > stock firmware (copyrighted), Google apps (Google's), and any per-device data.
 > Build the ROM yourself from [`kernel/`](kernel/) + [`device/`](device/) per
