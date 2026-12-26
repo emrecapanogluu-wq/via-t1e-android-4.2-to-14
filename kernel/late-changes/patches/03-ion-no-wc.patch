@@ -1,0 +1,17 @@
+--- a/drivers/staging/android/ion/ion.c
++++ b/drivers/staging/android/ion/ion.c
+@@ -1119,8 +1119,14 @@
+ 		return 0;
+ 	}
+ 
++#ifndef CONFIG_CASPER_T1E
++	/*
++	 * T1E: system heap pages are plain write-back RAM, so x86 PAT refuses
++	 * the write-combining request, logs it and maps write-back anyway.
++	 */
+ 	if (!(buffer->flags & ION_FLAG_CACHED))
+ 		vma->vm_page_prot = pgprot_writecombine(vma->vm_page_prot);
++#endif
+ 
+ 	mutex_lock(&buffer->lock);
+ 	/* now map it to userspace */

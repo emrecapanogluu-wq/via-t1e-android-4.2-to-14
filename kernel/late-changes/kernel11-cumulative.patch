@@ -1,0 +1,273 @@
+diff -ru --no-dereference -x '*.o' -x .git a/drivers/android/binder.c b/drivers/android/binder.c
+--- a/drivers/android/binder.c	2026-12-24 19:13:23.087317825 +0000
++++ b/drivers/android/binder.c	2026-12-25 14:36:11.570499416 +0000
+@@ -269,6 +269,7 @@
+ 	unsigned pending_weak_ref:1;
+ 	unsigned has_async_transaction:1;
+ 	unsigned accept_fds:1;
++	unsigned txn_security_ctx:1;
+ 	unsigned min_priority:8;
+ 	struct list_head async_todo;
+ };
+@@ -381,6 +382,7 @@
+ };
+ 
+ struct binder_transaction {
++	binder_uintptr_t security_ctx;
+ 	int debug_id;
+ 	struct binder_work work;
+ 	struct binder_thread *from;
+@@ -1661,6 +1663,7 @@
+ 
+ 		node->min_priority = fp->flags & FLAT_BINDER_FLAG_PRIORITY_MASK;
+ 		node->accept_fds = !!(fp->flags & FLAT_BINDER_FLAG_ACCEPTS_FDS);
++		node->txn_security_ctx = !!(fp->flags & FLAT_BINDER_FLAG_TXN_SECURITY_CTX);
+ 	}
+ 	if (fp->cookie != node->cookie) {
+ 		binder_user_error("%d:%d sending u%016llx node %d, cookie mismatch %016llx != %016llx\n",
+@@ -1930,6 +1933,9 @@
+ 	uint32_t return_error;
+ 	struct binder_buffer_object *last_fixup_obj = NULL;
+ 	binder_size_t last_fixup_min_off = 0;
++	char *secctx = NULL;
++	u32 secctx_len = 0;
++	size_t secctx_space = 0;
+ 	struct binder_context *context = proc->context;
+ 
+ 	e = binder_transaction_log_add(&binder_transaction_log);
+@@ -2088,8 +2094,30 @@
+ 
+ 	trace_binder_transaction(reply, t, target_node);
+ 
++	/* Derive the sender label from the LSM, never from the parcel. */
++	if (target_node && target_node->txn_security_ctx) {
++		u32 sid;
++
++		security_task_getsecid(current, &sid);
++		preempt_enable_no_resched();
++		ret = security_secid_to_secctx(sid, &secctx, &secctx_len);
++		preempt_disable();
++		if (ret || !secctx || !secctx_len || secctx_len > PAGE_SIZE ||
++		    secctx[secctx_len - 1] != '\0') {
++			return_error = BR_FAILED_REPLY;
++			goto err_binder_alloc_buf_failed;
++		}
++		secctx_space = ALIGN(secctx_len, 8);
++	}
++	if (tr->data_size > target_proc->buffer_size ||
++	    tr->offsets_size > target_proc->buffer_size ||
++	    extra_buffers_size > target_proc->buffer_size ||
++	    extra_buffers_size > SIZE_MAX - secctx_space) {
++		return_error = BR_FAILED_REPLY;
++		goto err_binder_alloc_buf_failed;
++	}
+ 	t->buffer = binder_alloc_buf(target_proc, tr->data_size,
+-		tr->offsets_size, extra_buffers_size,
++		tr->offsets_size, extra_buffers_size + secctx_space,
+ 		!reply && (t->flags & TF_ONE_WAY));
+ 	if (t->buffer == NULL) {
+ 		return_error = BR_FAILED_REPLY;
+@@ -2137,6 +2165,15 @@
+ 	off_end = (void *)off_start + tr->offsets_size;
+ 	sg_bufp = (u8 *)(PTR_ALIGN(off_end, sizeof(void *)));
+ 	sg_buf_end = sg_bufp + extra_buffers_size;
++	/* The label follows the SG payload and is excluded from its bounds. */
++	if (secctx) {
++		memset(sg_buf_end, 0, secctx_space);
++		memcpy(sg_buf_end, secctx, secctx_len);
++		t->security_ctx = (binder_uintptr_t)((uintptr_t)sg_buf_end +
++					 target_proc->user_buffer_offset);
++		security_release_secctx(secctx, secctx_len);
++		secctx = NULL;
++	}
+ 	off_min = 0;
+ 	for (; offp < off_end; offp++) {
+ 		struct binder_object_header *hdr;
+@@ -2307,6 +2344,8 @@
+ 	t->buffer->transaction = NULL;
+ 	binder_free_buf(target_proc, t->buffer);
+ err_binder_alloc_buf_failed:
++	if (secctx)
++		security_release_secctx(secctx, secctx_len);
+ 	kfree(tcomplete);
+ 	binder_stats_deleted(BINDER_STAT_TRANSACTION_COMPLETE);
+ err_alloc_tcomplete_failed:
+@@ -2837,7 +2876,7 @@
+ 
+ 	while (1) {
+ 		uint32_t cmd;
+-		struct binder_transaction_data tr;
++		struct binder_transaction_data_secctx out = { };
+ 		struct binder_work *w;
+ 		struct binder_transaction *t = NULL;
+ 
+@@ -2855,7 +2894,7 @@
+ 			break;
+ 		}
+ 
+-		if (end - ptr < sizeof(tr) + 4)
++		if (end - ptr < sizeof(out) + 4)
+ 			break;
+ 
+ 		switch (w->type) {
+@@ -2991,8 +3030,8 @@
+ 		if (t->buffer->target_node) {
+ 			struct binder_node *target_node = t->buffer->target_node;
+ 
+-			tr.target.ptr = target_node->ptr;
+-			tr.cookie =  target_node->cookie;
++			out.transaction_data.target.ptr = target_node->ptr;
++			out.transaction_data.cookie =  target_node->cookie;
+ 			t->saved_priority = task_nice(current);
+ 			if (t->priority < target_node->min_priority &&
+ 			    !(t->flags & TF_ONE_WAY))
+@@ -3000,56 +3039,57 @@
+ 			else if (!(t->flags & TF_ONE_WAY) ||
+ 				 t->saved_priority > target_node->min_priority)
+ 				binder_set_nice(target_node->min_priority);
+-			cmd = BR_TRANSACTION;
++			out.secctx = t->security_ctx;
++			cmd = out.secctx ? BR_TRANSACTION_SEC_CTX : BR_TRANSACTION;
+ 		} else {
+-			tr.target.ptr = 0;
+-			tr.cookie = 0;
++			out.transaction_data.target.ptr = 0;
++			out.transaction_data.cookie = 0;
+ 			cmd = BR_REPLY;
+ 		}
+-		tr.code = t->code;
+-		tr.flags = t->flags;
+-		tr.sender_euid = from_kuid(current_user_ns(), t->sender_euid);
++		out.transaction_data.code = t->code;
++		out.transaction_data.flags = t->flags;
++		out.transaction_data.sender_euid = from_kuid(current_user_ns(), t->sender_euid);
+ 
+ 		if (t->from) {
+ 			struct task_struct *sender = t->from->proc->tsk;
+ 
+-			tr.sender_pid = task_tgid_nr_ns(sender,
++			out.transaction_data.sender_pid = task_tgid_nr_ns(sender,
+ 							task_active_pid_ns(current));
+ 		} else {
+-			tr.sender_pid = 0;
++			out.transaction_data.sender_pid = 0;
+ 		}
+ 
+-		tr.data_size = t->buffer->data_size;
+-		tr.offsets_size = t->buffer->offsets_size;
+-		tr.data.ptr.buffer = (binder_uintptr_t)(
++		out.transaction_data.data_size = t->buffer->data_size;
++		out.transaction_data.offsets_size = t->buffer->offsets_size;
++		out.transaction_data.data.ptr.buffer = (binder_uintptr_t)(
+ 					(uintptr_t)t->buffer->data +
+ 					proc->user_buffer_offset);
+-		tr.data.ptr.offsets = tr.data.ptr.buffer +
++		out.transaction_data.data.ptr.offsets = out.transaction_data.data.ptr.buffer +
+ 					ALIGN(t->buffer->data_size,
+ 					    sizeof(void *));
+ 
+ 		if (put_user_preempt_disabled(cmd, (uint32_t __user *)ptr))
+ 			return -EFAULT;
+ 		ptr += sizeof(uint32_t);
+-		if (copy_to_user_preempt_disabled(ptr, &tr, sizeof(tr)))
++		if (copy_to_user_preempt_disabled(ptr, &out, _IOC_SIZE(cmd)))
+ 			return -EFAULT;
+-		ptr += sizeof(tr);
++		ptr += _IOC_SIZE(cmd);
+ 
+ 		trace_binder_transaction_received(t);
+ 		binder_stat_br(proc, thread, cmd);
+ 		binder_debug(BINDER_DEBUG_TRANSACTION,
+ 			     "%d:%d %s %d %d:%d, cmd %d size %zd-%zd ptr %016llx-%016llx\n",
+ 			     proc->pid, thread->pid,
+-			     (cmd == BR_TRANSACTION) ? "BR_TRANSACTION" :
++			     (cmd != BR_REPLY) ? "BR_TRANSACTION" :
+ 			     "BR_REPLY",
+ 			     t->debug_id, t->from ? t->from->proc->pid : 0,
+ 			     t->from ? t->from->pid : 0, cmd,
+ 			     t->buffer->data_size, t->buffer->offsets_size,
+-			     (u64)tr.data.ptr.buffer, (u64)tr.data.ptr.offsets);
++			     (u64)out.transaction_data.data.ptr.buffer, (u64)out.transaction_data.data.ptr.offsets);
+ 
+ 		list_del(&t->work.entry);
+ 		t->buffer->allow_user_free = 1;
+-		if (cmd == BR_TRANSACTION && !(t->flags & TF_ONE_WAY)) {
++		if (cmd != BR_REPLY && !(t->flags & TF_ONE_WAY)) {
+ 			t->to_parent = thread->transaction_stack;
+ 			t->to_thread = thread;
+ 			thread->transaction_stack = t;
+diff -ru --no-dereference -x '*.o' -x .git a/drivers/external_drivers/intel_media/display/pnw/drv/sp_ltl089cl02_vid.c b/drivers/external_drivers/intel_media/display/pnw/drv/sp_ltl089cl02_vid.c
+--- a/drivers/external_drivers/intel_media/display/pnw/drv/sp_ltl089cl02_vid.c	2026-12-24 19:21:31.093499945 +0000
++++ b/drivers/external_drivers/intel_media/display/pnw/drv/sp_ltl089cl02_vid.c	2026-12-25 14:53:00.395275229 +0000
+@@ -254,7 +254,8 @@
+ 	    if (ret) goto err;
+ 	  }
+ 	}
+-	intel_scu_ipc_iowrite8(0x62,8);
++	/* PWM0CLKDIV: 8 flickers visibly below 100% duty on this kernel, 1 does not. */
++	intel_scu_ipc_iowrite8(0x62,1);
+ 	intel_scu_ipc_iowrite8(0x61,0);
+ err:
+ 	intel_mid_panel_register(sp_ltl089cl02_vid_init);
+diff -ru --no-dereference -x '*.o' -x .git a/drivers/input/touchscreen/ft5x0x_ts/ft5x0x_ts.c b/drivers/input/touchscreen/ft5x0x_ts/ft5x0x_ts.c
+--- a/drivers/input/touchscreen/ft5x0x_ts/ft5x0x_ts.c	2026-12-25 09:52:45.045348241 +0000
++++ b/drivers/input/touchscreen/ft5x0x_ts/ft5x0x_ts.c	2026-12-25 14:53:00.395275229 +0000
+@@ -695,7 +695,10 @@
+ 	pdata = (struct ft5x0x_platform_data *)(tsdata->client->dev.platform_data);
+ 
+ 	/*reset to enter active mode */
+-	//ft5x0x_ts_reset(tsdata->client, pdata->reset);
++#ifdef CONFIG_CASPER_T1E
++	/* the panel supply also feeds the touch controller, so it lost power */
++	ft5x0x_ts_reset(tsdata->client, pdata->reset);
++#endif
+ 
+ #ifdef I2C_FT5x26
+ 			i2c_cmd[0] = 0xeb;
+diff -ru --no-dereference -x '*.o' -x .git a/drivers/platform/x86/intel_scu_pmic.c b/drivers/platform/x86/intel_scu_pmic.c
+--- a/drivers/platform/x86/intel_scu_pmic.c	2026-12-24 19:13:24.178343118 +0000
++++ b/drivers/platform/x86/intel_scu_pmic.c	2026-12-25 14:53:00.381274848 +0000
+@@ -402,10 +402,12 @@
+ 	/* Initialize rpmsg instance */
+ 	init_rpmsg_instance(pmic_instance);
+ 
++#ifndef CONFIG_CASPER_T1E /* keep the 0x87 set by the T1E firmware */
+ 	// write 0xb6 to VCC122AON control register for power consumption issue
+ 	ret= intel_scu_ipc_iowrite8( VCC122AONCNT, 0xb6 );
+ 	if(ret)  dev_info(&rpdev->dev, "Set VCC122AON failed\n");
+ 	else     dev_info(&rpdev->dev, "Set VCC122AON to default value (0xb6)\n");
++#endif
+ 
+ 	/* Create debugfs for pmic regs */
+ 	scu_pmic_kobj = kobject_create_and_add(pmic_attr_group.name,
+diff -ru --no-dereference -x '*.o' -x .git a/include/uapi/linux/android/binder.h b/include/uapi/linux/android/binder.h
+--- a/include/uapi/linux/android/binder.h	2026-12-24 19:13:25.101365886 +0000
++++ b/include/uapi/linux/android/binder.h	2026-12-25 14:36:11.570499416 +0000
+@@ -39,6 +39,7 @@
+ enum {
+ 	FLAT_BINDER_FLAG_PRIORITY_MASK = 0xff,
+ 	FLAT_BINDER_FLAG_ACCEPTS_FDS = 0x100,
++	FLAT_BINDER_FLAG_TXN_SECURITY_CTX = 0x1000,
+ };
+ 
+ #ifdef BINDER_IPC_32BIT
+@@ -250,6 +251,11 @@
+ 	} data;
+ };
+ 
++struct binder_transaction_data_secctx {
++	struct binder_transaction_data transaction_data;
++	binder_uintptr_t secctx;
++};
++
+ struct binder_transaction_data_sg {
+ 	struct binder_transaction_data transaction_data;
+ 	binder_size_t buffers_size;
+@@ -285,6 +291,7 @@
+ 	BR_OK = _IO('r', 1),
+ 	/* No parameters! */
+ 
++	BR_TRANSACTION_SEC_CTX = _IOR('r', 2, struct binder_transaction_data_secctx),
+ 	BR_TRANSACTION = _IOR('r', 2, struct binder_transaction_data),
+ 	BR_REPLY = _IOR('r', 3, struct binder_transaction_data),
+ 	/*

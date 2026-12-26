@@ -1,0 +1,12 @@
+--- a/sound/soc/intel/board/ctp_common.c
++++ b/sound/soc/intel/board/ctp_common.c
+@@ -89,7 +89,8 @@
+ 		.jack_status_check = ctp_soc_jack_gpio_detect,
+ #ifdef CONFIG_CASPER_T1E
+ 		.invert = true,
+-		.irq_flags = IRQF_TRIGGER_FALLING,
++		/* stock leaves irq_flags 0, i.e. both edges: insert is rising */
++		.irq_flags = IRQF_TRIGGER_FALLING | IRQF_TRIGGER_RISING,
+ #endif
+ 	},
+ 	[CTP_BTN_GPIO] = {

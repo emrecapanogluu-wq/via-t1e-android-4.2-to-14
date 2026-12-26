@@ -1,0 +1,100 @@
+--- a/arch/x86/include/asm/bcm_bt_lpm.h
++++ b/arch/x86/include/asm/bcm_bt_lpm.h
+@@ -23,6 +23,9 @@
+ 	int gpio_reg_on;	/* GPIO regular on pin of BT/FM */
+ #else
+ 	int gpio_enable;	/* GPIO enable/disable BT/FM */
++#ifdef CONFIG_CASPER_T1E
++	int gpio_reg_on;	/* BCM4330 BT regulator, GPIO 110 */
++#endif
+ #endif
+ 	int port;		/* UART port to use with BT/FM */
+ };
+--- a/arch/x86/platform/intel-mid/device_libs/platform_btlpm.c
++++ b/arch/x86/platform/intel-mid/device_libs/platform_btlpm.c
+@@ -38,6 +38,9 @@
+ 	.gpio_reg_on = -EINVAL,
+ #else
+ 	.gpio_enable = -EINVAL,
++#ifdef CONFIG_CASPER_T1E
++	.gpio_reg_on = -EINVAL,
++#endif
+ #endif
+ 	.port = UART_PORT_NO,
+ };
+@@ -75,6 +78,13 @@
+ 		pr_err("%s: gpio %s not found\n", __func__, BT_GPIO_ENABLE);
+ 		return -ENODEV;
+ 	}
++#ifdef CONFIG_CASPER_T1E
++	bcm_bt_lpm_pdata.gpio_reg_on = get_gpio_by_name("bt_reg_on");
++	if (!gpio_is_valid(bcm_bt_lpm_pdata.gpio_reg_on)) {
++		pr_err("%s: gpio %s not found\n", __func__, "bt_reg_on");
++		return -ENODEV;
++	}
++#endif
+ #endif
+ 
+ #ifdef LPM_ON
+--- a/drivers/external_drivers/drivers/misc/bcm-lpm/bcm_bt_lpm.c
++++ b/drivers/external_drivers/drivers/misc/bcm-lpm/bcm_bt_lpm.c
+@@ -70,6 +70,9 @@
+         unsigned int gpio_reset;
+ #else
+ 	unsigned int gpio_enable_bt;
++#ifdef CONFIG_CASPER_T1E
++	unsigned int gpio_reg_on;
++#endif
+ #endif
+ #ifdef LPM_ON
+ 	int wake;
+@@ -190,6 +193,11 @@
+ 		gpio_set_value(bt_lpm.gpio_reset, 1);
+ #else
+ 		gpio_set_value(bt_lpm.gpio_enable_bt, 1);
++#ifdef CONFIG_CASPER_T1E
++		/* same order and delays as the stock module */
++		usleep_range(10, 50);
++		gpio_set_value(bt_lpm.gpio_reg_on, 1);
++#endif
+ #endif
+ 		pr_debug("%s: turn BT on\n", __func__);
+ 	} else {
+@@ -198,6 +206,10 @@
+ 		gpio_set_value(bt_lpm.gpio_reset, 0);
+ #else
+ 		gpio_set_value(bt_lpm.gpio_enable_bt, 0);
++#ifdef CONFIG_CASPER_T1E
++		usleep_range(10, 50);
++		gpio_set_value(bt_lpm.gpio_reg_on, 0);
++#endif
+ #endif
+ #ifndef CONFIG_CASPER_T1E
+ 		config_pin_flis(142, PULL, DOWN_20K);
+@@ -422,6 +434,9 @@
+ #endif
+ #ifndef CONFIG_PF450CL
+ 	bt_lpm.gpio_enable_bt = pdata->gpio_enable;
++#ifdef CONFIG_CASPER_T1E
++	bt_lpm.gpio_reg_on = pdata->gpio_reg_on;
++#endif
+ #endif
+ #ifdef CONFIG_PF450CL
+ 	bt_lpm.gpio_reg_on = pdata->gpio_reg_on;
+@@ -507,6 +522,16 @@
+ 					__func__, bt_lpm.gpio_enable_bt);
+ 		goto err_gpio_enable_dir;
+ 	}
++#ifdef CONFIG_CASPER_T1E
++	/* needs CONFIG_A1026=n: that driver takes GPIO 110 as audience-reset */
++	ret = devm_gpio_request_one(&pdev->dev, bt_lpm.gpio_reg_on,
++					GPIOF_OUT_INIT_LOW, "bt_reg_on");
++	if (ret < 0) {
++		pr_err("%s: Unable to request gpio %d\n", __func__,
++							bt_lpm.gpio_reg_on);
++		goto err_gpio_enable_dir;
++	}
++#endif
+ #endif
+ 
+ #ifdef LPM_ON

@@ -8,9 +8,9 @@ locally under `dist/` (git-ignored) and attached to a GitHub
 
 | File | What it is |
 |---|---|
-| `bzImage-t1e` | The custom Linux 3.10.107 kernel with the T1E drivers (latest iteration, incl. the sleep/touch/memory fixes). Used by `kexec` and inside the recovery/boot images. |
-| `recovery-t1e.img` | OSIP recovery image built **with our kernel** (so the panel/touch light up). The kexec entry point. |
-| `boot-t1e.img` | OSIP boot image (our kernel). **Not flashed to the signed `boot` partition** — the bootloader enforces signing; this is for the kexec path / reference. |
+| `bzImage-t1e` | The custom Linux 3.10.107 kernel with the T1E drivers (build #24, 26 Dec 2026). This is the kernel the test results refer to; `kexec` starts it. |
+| `recovery-t1e.img` | **Not tested on the tablet.** Early OSIP recovery image with kernel build #4 (25 Dec), without the later fixes. For reference only. |
+| `boot-t1e.img` | **Not tested on the tablet; do not flash.** Early OSIP boot image with kernel build #4. The bootloader rejects unsigned boot images. |
 | `SHA256SUMS` | Checksums for the three images. |
 
 > Not published: the full ROM `.zip` and `system` images (redistribution + size),

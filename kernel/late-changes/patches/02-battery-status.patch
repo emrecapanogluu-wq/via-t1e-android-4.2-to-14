@@ -1,0 +1,18 @@
+--- a/drivers/power/power_supply_charger.c
++++ b/drivers/power/power_supply_charger.c
+@@ -603,6 +603,15 @@
+ 	if (!IS_BATTERY(psy))
+ 		return -EINVAL;
+ 
++#ifdef CONFIG_CASPER_T1E
++	/*
++	 * smb347 is not a charger of this framework (no PRESENT property), so
++	 * the code below always says "discharging" and overwrites the right
++	 * value that max17042 took from smb347_get_charging_status().
++	 */
++	return STATUS(psy);
++#endif
++
+ 	ret = get_bat_prop_cache(psy, &bat_prop);
+ 	if (ret)
+ 		return ret;

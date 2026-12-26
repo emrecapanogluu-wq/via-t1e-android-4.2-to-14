@@ -18,7 +18,7 @@ Everything the port has to account for, in one place.
 
 | Function | Part | Notes for the port |
 |---|---|---|
-| Display | `LTL089CL02`, 8.9" 1920×1200 IPS, MIPI-DSI | Panel driver `sp_ltl089cl02_vid.c`; DSI timing is the source of the early flicker bug ([07](07-hardware-bringup.md)) |
+| Display | `LTL089CL02`, 8.9" 1920×1200 IPS, MIPI-DSI | Panel driver `sp_ltl089cl02_vid.c`; the early flicker came from the backlight PWM clock ([07](07-hardware-bringup.md)) |
 | Backlight | PMIC PWM (`PWM0CLKDIV`) | Collided with the vibrator driver — see [07](07-hardware-bringup.md) |
 | Touch | FocalTech **ft5x0x** | Reset GPIO 58, IRQ GPIO 62, 10-point; late-resume reset had to be restored |
 | Accelerometer | Bosch **BMA250** | Axis orientation measured on the device |

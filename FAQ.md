@@ -43,7 +43,7 @@ drain, fuel-gauge accuracy and GPS are open; cameras are experimental.
 **Can I just flash the ROM zip?**
 There is no ROM zip in this repo (size + redistribution). You build it from the
 sources here ([building Android 14](docs/04-building-android-14.md)). The
-[Releases](../../releases) page has the kernel and recovery/boot images.
+[Releases](../../releases) page has the kernel, plus early recovery and boot images that were never run on the tablet.
 
 **Is the published build safe to use as-is?**
 It is a **bring-up/debug build** (SELinux permissive, `adb` forced on, root present).

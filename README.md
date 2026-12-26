@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/assets/banner.svg" alt="VIA T1E (Ramos i9) — Android 4.2.2 upgraded to Android 14 (LineageOS 21)" width="100%">
+  <img src=".github/assets/banner.png" alt="VIA T1E (Ramos i9) — Android 4.2.2 upgraded to Android 14 (LineageOS 21)" width="100%">
 </p>
 
 # VIA T1E (Ramos i9) · Android 4.2.2 → Android 14 (LineageOS 21)
@@ -37,11 +37,19 @@ could repeat the process for a similar device.
 
 > **Result:** Android 14 builds, installs and boots on the T1E with hardware
 > accelerated graphics (real PowerVR SGX544 driver, not a software renderer),
-> hardware H.264 video decode, and ARM-app translation. Audio, Wi-Fi, Bluetooth,
+> hardware H.264 video decode, and ARM-app translation. Speaker audio, Wi-Fi, Bluetooth,
 > touch, sleep/wake, charging, rotation and the Play Store all work. See
 > [Test results](docs/09-test-results.md) for what is verified and what is still open.
 
-<p align="center"><em>A ~13-year-old x86 tablet jumping from Android 4.2.2 (2013) to Android 14 (2023).</em></p>
+## Screenshots
+
+Captured on the tablet itself. The interface language is Turkish.
+
+| Home screen | Settings |
+|---|---|
+| ![Android 14 home screen on the T1E](.github/assets/screens/home.png) | ![Settings, with the device listed as VIA T1E](.github/assets/screens/settings.png) |
+| **First-run setup** | **Keyboard** |
+| ![LineageOS welcome screen](.github/assets/screens/setup.png) | ![On-screen keyboard](.github/assets/screens/keyboard.png) |
 
 ---
 
@@ -101,12 +109,27 @@ flowchart LR
   B --> C["Port T1E drivers<br/>panel · touch · Wi-Fi · audio · charger"]
   C --> D["Build Android 14<br/>kernel + device tree + ROM"]
   D --> E["Root on stock<br/>unsigned system flash"]
-  E --> F["Run custom kernel<br/>kexec from recovery"]
+  E --> F["Run custom kernel<br/>kexec from system"]
   F --> G["Debug first boot<br/>+ bring up hardware"]
   G --> H["Tune for 2 GB RAM<br/>+ SGX544"]
 ```
 
 ---
+
+```mermaid
+timeline
+  title December 2026
+  24 Dec : Device identified as Ramos i9 : Stock ROM and partitions backed up : Kernel port and first ROM build
+  25 Dec : Root on stock Android : Android 14 home screen : Audio, Bluetooth, hardware video
+  26 Dec : Sleep and touch wake fixed : eMMC errors fixed : Memory and app-launch tuning
+```
+
+## Measured results
+
+<p align="center"><img src=".github/assets/chart-jank.svg" width="100%" alt="Janky frames while scrolling. Home screen: 23-24% at 1920x1200, 13-14% at 1600x1000, 4-6% at 1280x800. Notification panel: 25-26%, 11%, 6-7%."></p>
+<p align="center"><img src=".github/assets/chart-launch.svg" width="100%" alt="Cold launch, median of three runs. Opera 2.8 to 1.7 seconds, YouTube 4.8 to 3.0 seconds."></p>
+
+Method and the rest of the numbers: [Performance tuning](docs/08-performance-tuning.md).
 
 ## Stock vs. this build
 
@@ -116,9 +139,8 @@ flowchart LR
 | Kernel | Linux 3.4.34 | Linux 3.10.107 |
 | Base | OEM firmware | LineageOS 21, built from source |
 | Graphics | SGX544, old driver | SGX544, current DDK (hardware) |
-| Video | software | hardware H.264 decode |
-| ARM apps | — | Houdini translation |
-| Updates | none since 2013 | current AOSP security model |
+| Video | hardware H.264 decode | hardware H.264 decode |
+| ARM apps | Houdini translation | Houdini translation |
 
 ---
 
@@ -157,7 +179,8 @@ New to all this? Start with the [Glossary](docs/glossary.md), then
 
 ```
 docs/            Full written history, the porting playbook, first-run checklist (start here)
-kernel/          Kernel port: patches, defconfig, build helper
+kernel/          Kernel port: patches, defconfig, build helper, later edits
+platform/        Fixes to Android itself: ART, netd, SystemUI, sensors
 device/          Device-tree overlay patch (on top of the T00F base project)
 src/             Small C programs written for this project (root, kexec launcher, logo, diagnostics)
 boot-logo/       Tools to generate a custom splash + boot animation
@@ -225,5 +248,3 @@ is not affiliated with Casper, Ramos, ASUS, Google or the LineageOS project.
   <a href="docs/glossary.md">Glossary</a> &nbsp;·&nbsp;
   <a href="../../releases">Downloads</a>
 </p>
-
-<p align="center"><sub>From Android 4.2.2 (2013) to Android 14 (2023), on hardware that was never meant to see it.</sub></p>

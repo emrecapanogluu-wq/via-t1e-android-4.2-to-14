@@ -1,0 +1,95 @@
+--- kernel/power/main.c.k21	2026-12-26 11:09:41.053652262 +0000
++++ kernel/power/main.c	2026-12-26 11:09:41.075652911 +0000
+@@ -360,10 +360,19 @@
+ 	state = decode_state(buf, n);
+ 	if (state < PM_SUSPEND_MAX) {
+ #ifdef CONFIG_EARLYSUSPEND
+-		if (state == PM_SUSPEND_ON || pm_states[state].state) {
+-			error = 0;
++		/*
++		 * Android 14 writes "mem" and expects the suspend to happen inside
++		 * this write; it never writes "on". Going through early suspend
++		 * left the touch interrupt off for good and made the kernel retry on
++		 * its own while the suspend service slept in wakeup_count.
++		 */
++		if (state == PM_SUSPEND_ON) {
+ 			request_suspend_state(state);
+-		}
++			error = 0;
++		} else if (pm_states[state].state)
++			error = pm_suspend(state);
++		else
++			error = -EINVAL;
+ #else
+ 		error = pm_suspend(state);
+ #endif
+--- drivers/external_drivers/drivers/hsu/mfd_core.c.k21	2026-12-26 11:09:41.058652410 +0000
++++ drivers/external_drivers/drivers/hsu/mfd_core.c	2026-12-26 11:15:37.044263583 +0000
+@@ -1932,7 +1932,9 @@
+ 			goto busy;
+ 	}
+ 
+-	if (up->use_dma) {
++	/* The rx buffer is mapped only while the port is open: a closed port
++	 * would compare a stale DMA pointer with 0 and stay busy for ever. */
++	if (up->use_dma && test_bit(flag_startup, &up->flags)) {
+ 		if (up->hw_type == hsu_intel) {
+ 			if (chan_readl(up->rxc, HSU_CH_D0SAR) >
+ 					up->rxbuf.dma_addr)
+@@ -2016,6 +2018,12 @@
+ 	spin_unlock_irqrestore(&up->port.lock, flags);
+ 	serial_sched_sync(up);
+ busy:
++	if (printk_ratelimit())
++		dev_info(up->dev, "suspend busy: FOR %x rx dma +%d\n",
++			serial_in(up, UART_FOR),
++			(up->use_dma && up->hw_type == hsu_intel) ?
++			(int)(chan_readl(up->rxc, HSU_CH_D0SAR) -
++				up->rxbuf.dma_addr) : -1);
+ 	pm_schedule_suspend(up->dev, cfg->idle);
+ 	trace_hsu_func_end(up->index, __func__, "busy");
+ 	return -EBUSY;
+--- drivers/external_drivers/drivers/hsu/mfd_dma.c.k21	2026-12-26 11:15:37.025262966 +0000
++++ drivers/external_drivers/drivers/hsu/mfd_dma.c	2026-12-26 11:15:37.044263583 +0000
+@@ -730,7 +730,8 @@
+ 		return -1;
+ 	}
+ 
+-	if (chan_readl(chan, HSU_CH_D0SAR) - up->rxbuf.dma_addr) {
++	if (test_bit(flag_startup, &up->flags) &&
++	    chan_readl(chan, HSU_CH_D0SAR) - up->rxbuf.dma_addr) {
+ 		dev_err(up->dev, "ignore suspend for dma pointer\n");
+ 		return -1;
+ 	}
+--- drivers/external_drivers/drivers/misc/bcm-lpm/bcm_bt_lpm.c.k21	2026-12-26 11:15:37.027263031 +0000
++++ drivers/external_drivers/drivers/misc/bcm-lpm/bcm_bt_lpm.c	2026-12-26 11:27:06.855056142 +0000
+@@ -648,22 +648,15 @@
+ #ifdef LPM_ON
+ int bcm43xx_bluetooth_suspend(struct platform_device *pdev, pm_message_t state)
+ {
+-	int host_wake;
+-
+ 	pr_debug("%s\n", __func__);
+ 
+-	if (!bt_enabled)
+-		return 0;
+-
+-	disable_irq(bt_lpm.int_host_wake);
+-	host_wake = gpio_get_value(bt_lpm.gpio_host_wake);
+-	if (host_wake) {
+-		enable_irq(bt_lpm.int_host_wake);
+-		pr_err("%s suspend error, gpio %d set\n", __func__,
+-							bt_lpm.gpio_host_wake);
+-		return -EBUSY;
+-	}
+-
++	/*
++	 * The chip runs with its sleep mode off (LPM_SLEEP_MODE = FALSE), so the
++	 * host wake line idles high and says nothing about pending data. The
++	 * UART driver refuses suspend by itself while data is in flight.
++	 */
++	if (bt_enabled)
++		disable_irq(bt_lpm.int_host_wake);
+ 	return 0;
+ }
+ 

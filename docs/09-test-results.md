@@ -7,11 +7,11 @@ about **42 hours** across several sessions.
 ## Working and verified
 
 - **Boots to Android 14** and reaches the home screen; reboot comes straight back to
-  Android (recovery is the fallback).
+  Android. The fall-back to recovery after a failed boot is untested.
 - **Hardware graphics** — real PowerVR SGX544 driver (not software rendering).
 - **Hardware H.264 decode** — `OMX.Intel.VideoDecoder.AVC`; 720p verified bit-exact,
   ~210 fps decode vs ~32 fps in software. Local 1080p playback: 234 frames, 0 dropped.
-- **Display** — stable after the timing/flicker fixes; rotation works.
+- **Display** — stable after the backlight fix; rotation works.
 - **Touch** — accurate, and now survives sleep/wake.
 - **Sleep / wake** — real S3 deep sleep works, with Bluetooth on (~97.5 % of
   screen-off time asleep in a 14-min test).
@@ -34,8 +34,8 @@ about **42 hours** across several sessions.
 - **Microphone / headset** — not fully verified on-device.
 - **Network policy / eBPF** — this port does not provide eBPF; traffic accounting,
   data-quota and network-policy features need separate testing.
-- **Thermals** — only hardware protection + a kernel clock-drop watchdog; **no
-  software thermal daemon**. Avoid long load while charging until one is added.
+- **Thermals** — a script lowers the CPU clock at the stock limits, but the critical
+  shutdown is only logged. Avoid long load while charging.
 
 ## Open / not done
 
@@ -48,11 +48,9 @@ about **42 hours** across several sessions.
   (~180 MiB free). microG + a store, or NewPipe for video, are the practical routes.
   Google's apps are not redistributed here.
 
-## Reality check on expectations
+## What to expect
 
-This is the newest independently-verified Android on this exact chip; the previous
-high-water mark for the SGX544 family was Android 7.1 (2019). Expect a tablet that is
-**usable for browsing, video and light apps at 1280×800**, not a smooth modern
-flagship.
+Browsing, video and light apps are usable at 1280×800. Heavy app switching and the first
+minutes after a boot are slow.
 
 Next: [10 · AI-assisted workflow](10-ai-workflow.md).

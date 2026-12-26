@@ -9,8 +9,8 @@ logs. Image/kernel numbers are internal build iterations.
   test: ~97.5 % of screen-off time asleep). `mem` suspend routed straight to
   `pm_suspend`; BT `host_wake` no longer blocks suspend.
 - **Big apps now compile** on-device: `dex2oat` given 4 threads (cores 0–3), and the
-  CPU no longer pinned to 800 MHz while the screen is off during compile. GMS compile
-  ≈570 → 139 s, Opera → 38 s. Cold launch: Opera 2.8 → 1.7 s, YouTube 4.8 → 3.0 s.
+  CPU no longer pinned to 800 MHz while the screen is off during compile. GMS now
+  compiles in 139 s and Opera in 38 s; before, both hit the 570 s limit. Cold launch: Opera 2.8 → 1.7 s, YouTube 4.8 → 3.0 s.
 - **Subway Surfers 0 % hang fixed**: `houdini`'s `/system/lib/arm/cpuinfo` had no
   `processor` lines, so Unity read "Cores = 0" and spun forever. Added four lines.
 - **Memory thrashing fixed**: kernel reclaim `file_first=0`, `swappiness` raised,
@@ -45,15 +45,15 @@ logs. Image/kernel numbers are internal build iterations.
   bugs, 1-second HIDL stalls, 68 s netd/eBPF stall, mid-boot watchdog reset,
   `ueventd`/EGL/FM/`configfs` issues. Several `fastboot flash system` iterations.
 - Custom **boot animation** produced; splash tooling written.
-- Stock-vs-new kernel binary comparison produced the display-timing register tables
-  (flicker root cause).
+- Stock-vs-new kernel comparison produced the display register tables. The flicker itself
+  came from the backlight PWM divider (`0x62`: 8 → 1).
 
 ## 2026-12-24/25 — build the ROM
 
 - **Device confirmed as Ramos i9** (brand strings, image names, IFWI match).
 - **Stock ROM downloaded + verified** (MD5), all images extracted and integrity-checked.
 - Full `/system` backed up; `factory`/`config` partitions backed up.
-- **Recovery net** written (`surgical-restore`, `full-factory-restore`, IFWI excluded).
+- **Recovery net** written (`surgical-restore`, IFWI excluded).
 - **Kernel port** into LineageOS 21 kernel (3.10.107): panel, touch, sensor, then
   charger, gauge, audio, Wi-Fi/BT, cameras. Audio + accelerometer HALs written.
 - Linux build host set up; ~100 GB source synced; patches applied; `lunch` OK.

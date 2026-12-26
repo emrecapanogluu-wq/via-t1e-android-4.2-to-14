@@ -5,29 +5,26 @@ actually work. These are the real bugs, in roughly the order they were chased, w
 the evidence that nailed each cause. Many are classic "old driver meets new Android"
 problems.
 
-## Display flicker (screen "coming and going" ~2 Hz)
+## Display flicker (about twice a second)
 
-The most visible early problem. Two independent causes:
+**Cause:** the backlight PWM clock. The PMIC divider `PWM0CLKDIV` (register `0x62`) was 8.
+In a numbered on-device test the flicker stopped with the divider at 1, and also at 100 %
+brightness, where the PWM does not switch.
+**Fix:** the panel driver writes 1. Stock Android runs with 8 and does not flicker; the
+reason for that difference is still unknown.
 
-**Backlight PWM vs. the vibrator.** The new kernel pulled in a vibrator driver
-(`mid_vibra`, `CONFIG_INPUT_INTEL_MID_VIBRA`) that the stock kernel never had, and it
-wrote the PMIC's clock/brightness registers (`0x61/0x62/0x67`), overwriting the
-backlight PWM divider. Disabling that driver removed one flicker source.
+Two other differences from the stock kernel were found on the way. Neither was shown to
+cause the flicker:
 
-**DSI timing mismatch.** A binary-level comparison of the stock (3.4.34) and new
-(3.10.107) kernels (see [`CHANGELOG`](../CHANGELOG.md) and the register tables)
-found three display-timing differences:
+- The new kernel enabled a vibrator driver (`CONFIG_INPUT_INTEL_MID_VIBRA`) that writes
+  the same PMIC registers.
+- Some display-controller values differ:
 
-| Register | Stock | New kernel |
+| Register | Stock | New kernel, before changes |
 |---|---|---|
 | `HTOTAL/HBLANK` (`0x60000/4`) | `0x0e50077f` | `0x081f077f` |
 | DSI vertical counts (`0xb038/3c/40`) | `2 / 0x10 / 0x11` | `1 / 0xc / 0xc` |
 | FIFO watermarks (`0x70030..50`) | large-panel branch | wrong branch for 1200 rows |
-
-The new `mdfld_dsi_dpi_timing_calculation` scaled the *vertical* counts by
-`bpp/(8·lanes)` where the stock didn't, and `mdfld_adjust_display_fifo` used a
-≥1080-row threshold where stock used ≥1280 — so a 1200-row panel took the wrong
-branch. Forcing the stock values back resolved the timing.
 
 ## eMMC drops out on every screen-on (error -110)
 
@@ -95,9 +92,10 @@ device stays in `USB100` mode (low current) — this is stock behaviour, not a b
 
 ## Thermal
 
-The ASUS thermal daemon was removed; there is **no software thermal throttling** in
-this ROM yet, only the hardware protection. Until a T1E thermal policy is added,
-avoid long gaming/video sessions while charging and watch the temperature. A kernel
-thermal watchdog that drops the clock at 60 °C is present.
+The ASUS thermal daemon was removed. [`t1e_thermal.sh`](../scripts/t1e_thermal.sh)
+replaces it and uses the limits from the stock configuration: it lowers the CPU to
+1333 MHz when the `skin1` sensor reaches 60 °C or the CPU reaches 95 °C, and to 800 MHz
+when `skin1` reaches 74 °C. The critical shutdown only writes a log line in this trial
+build, so watch the temperature under long load.
 
 Next: [08 · Performance tuning](08-performance-tuning.md).

@@ -98,7 +98,7 @@ A review of the on-device session surfaced failure modes worth repeating:
 
 - **Success criteria can drift.** The plan said to verify touch coordinates and a
   temporary boot *before* installing; under pressure the session jumped ahead to
-  repeated full installs. Keep the checklist ([`ILK-DENEME` →](11-boot-logo.md) and
+  repeated full installs. Keep the checklist ([first-run checklist](first-run-checklist.md) and
   the [porting playbook](12-porting-to-another-device.md)) and don't let it move.
 - **"It works" from a log can be false.** Some success messages came from a USB
   re-enumeration, an *old* cached log, or a code path that marked itself done before

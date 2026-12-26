@@ -16,6 +16,8 @@ SGX544MP2 to composite every frame. Measured janky-frame rate while scrolling:
 | 1600×1000 | ~13–14 % | ~11 % |
 | **1280×800** | **~4–6 %** | ~6–7 % |
 
+![Janky frames by render resolution](../.github/assets/chart-jank.svg)
+
 Dropping the *render* resolution to **1280×800** (`wm size` / `wm density`) cut jank
 from ~24 % to ~5 % — the single most effective change. The GPU only offers 400/533
 MHz and raising the memory clock lives in IFWI (untouchable), so pixels were the
@@ -31,7 +33,7 @@ faults (kswapd at 25–33 %). Changes:
 - `vm.swappiness=100`, `file_first=0`.
 - Cap background apps: `activity_manager max_cached_processes 32 → 10`.
 
-Effect on the app-switch test: time **179 → 160 s**, major faults **170k → 72k**,
+Effect of the background-app cap on the app-switch test (one comparison, 3 rounds each): time **179 → 160 s**, major faults **170k → 72k**,
 swap-ins **94k → 28k**, kswapd CPU **55 → 27 s**, ANRs **1 → 0**.
 
 ## SurfaceFlinger & compositor
@@ -46,9 +48,12 @@ swap-ins **94k → 28k**, kswapd CPU **55 → 27 s**, ANRs **1 → 0**.
 
 - First boot is slow because apps compile on-device (`dex2oat`). Giving `dex2oat` 4
   threads (cores 0–3) instead of 1, and not pinning the CPU to 800 MHz while the
-  screen is off during compile, cut GMS compile **≈570 → 139 s** and Opera **→ 38 s**.
+  screen is off during compile, let both compiles finish: GMS in **139 s** and
+  Opera in **38 s**. Before that they hit the 570 s limit and never completed.
 - Cold-launch after tuning: **Opera 2.8 → 1.7 s**, **YouTube 4.8 → 3.0 s** (median of
   3 runs).
+
+![Cold launch before and after tuning](../.github/assets/chart-launch.svg)
 
 ## CPU / GPU governor
 

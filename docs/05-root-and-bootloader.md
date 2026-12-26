@@ -33,10 +33,10 @@ stock Android 4.2.2** — with no exploit, using the vendor's own fastboot path.
 
 From there, the custom Android 14 kernel runs via **`kexec`**:
 
-- A recovery ramdisk boots and, from it, `kexec` loads and jumps into **our** kernel
-  (which carries the T1E's display/touch drivers — the ramdisk does not).
-- `boot`, `recovery`, `droidboot` and IFWI are **never written.** Root persistence and
-  the Android 14 install live in `system`, which is reversible from the stock backup.
+- The signed stock kernel boots first. A launcher in `system` then uses `kexec` to jump
+  into **our** kernel, with either the Android 14 or the recovery ramdisk.
+- `boot`, `recovery`, `droidboot` and IFWI are **never written.** Root and the
+  Android 14 install live in `system`, which can be restored from the stock image.
 - One detail that matters: the panel must be put into its low-power **D0i3** state
   before `kexec -e`, or the hand-off corrupts the display.
 
@@ -52,23 +52,34 @@ The small programs that implement this hand-off are in [`src/`](../src/):
 
 > **Why not SuperSU or Magisk?** SuperSU is an opaque blob we chose to avoid. Magisk
 > installs by patching the **boot** ramdisk — which violates "never touch `boot`" and
-> the signed-boot enforcement — so it is not viable here. A recovery-based `kexec`
+> the signed-boot enforcement — so it is not viable here. A `kexec` launcher
 > keeps every change inside `system`.
 
 ## Making it permanent
 
-For a permanent install the tablet must reach our kernel on **every** boot, from a
-bootloader that only trusts its signed stock boot image. The approach used here is a
-small launcher in `system` that, after a healthy boot, arms the *next* boot to go to
-Android 14, and falls back to recovery if a boot fails. Verified transitions:
-recovery → Android, and a normal `adb reboot` → Android.
+The bootloader only trusts its signed stock boot image, so every start goes through the
+stock kernel first:
+
+```mermaid
+flowchart TD
+  A["Power on"] --> B["droidboot<br/>checks the signature"]
+  B --> C["Signed stock kernel 3.4.34"]
+  C --> D{"Launcher in system"}
+  D -->|"Volume Up, charger mode<br/>or missing files"| E["Stay on stock"]
+  D -->|"Volume Down"| H["kexec: our kernel<br/>+ LineageOS recovery"]
+  D -->|"otherwise"| G["kexec: our kernel<br/>+ Android 14"]
+```
+
+Two transitions were checked on the tablet: recovery to Android, and a normal
+`adb reboot` back to Android. The fall-back to recovery after a **failed** boot has not
+been tested.
 
 ## The recovery image
 
-No prebuilt recovery matched the T1E's panel and touch (community recoveries for
-this SoC are for *phones* with different displays — they boot blind). So the recovery
-image was **built with our own kernel**, because it is the kernel's drivers, not the
-ramdisk, that light up the screen and touch. That image is on [Releases](../../releases).
+No prebuilt recovery matched the T1E's panel and touch, so recovery uses our own kernel
+plus a recovery ramdisk, both started by `kexec`. The `recovery-t1e.img` on the Releases
+page is an earlier build that was never started on the tablet; see
+[RELEASES.md](../RELEASES.md).
 
 ## If anything goes wrong
 

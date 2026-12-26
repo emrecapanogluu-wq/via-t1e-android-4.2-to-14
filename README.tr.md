@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/assets/banner.svg" alt="VIA T1E (Ramos i9) — Android 4.2.2'den Android 14'e" width="100%">
+  <img src=".github/assets/banner.png" alt="VIA T1E (Ramos i9) — Android 4.2.2'den Android 14'e" width="100%">
 </p>
 
 # VIA T1E (Ramos i9) · Android 4.2.2 → Android 14 (LineageOS 21)
@@ -33,6 +33,16 @@ izleyebileceğini anlatıyor.
 > **Not:** Ayrıntılı teknik dokümanlar (`docs/`) **İngilizce**dir. Bu sayfa genel bir
 > özettir.
 
+## Ekran görüntüleri
+
+Doğrudan tabletten alındı.
+
+| Ana ekran | Ayarlar |
+|---|---|
+| ![T1E'de Android 14 ana ekranı](.github/assets/screens/home.png) | ![Ayarlar; cihaz adı VIA T1E](.github/assets/screens/settings.png) |
+| **İlk kurulum** | **Klavye** |
+| ![LineageOS karşılama ekranı](.github/assets/screens/setup.png) | ![Ekran klavyesi](.github/assets/screens/keyboard.png) |
+
 ---
 
 ## Bir bakışta
@@ -54,8 +64,8 @@ Stok 4.2.2 ile bu derleme:
 | Çekirdek | Linux 3.4.34 | Linux 3.10.107 |
 | Taban | Üretici yazılımı | LineageOS 21, kaynaktan derlendi |
 | Grafik | SGX544, eski sürücü | SGX544, güncel DDK (donanım) |
-| Video | yazılım | donanımsal H.264 |
-| ARM uygulama | — | Houdini çevirisi |
+| Video | donanımsal H.264 | donanımsal H.264 |
+| ARM uygulama | Houdini çevirisi | Houdini çevirisi |
 
 ---
 
@@ -89,6 +99,33 @@ grafik sürücüsü, donanımsal video çözme ve Houdini ARM çevirisi. Bizim i
 şarjı ve kameraları. ROM bir Linux derleme sunucusunda derlendi, stok bootloader'da
 root alındı, özel çekirdek **kexec** ile çalıştırıldı; zamanın çoğu ilk açılış ve
 donanım devreye alma hatalarını ayıklamakla geçti.
+
+```mermaid
+flowchart LR
+  A["Cihazı tanı<br/>VIA T1E = Ramos i9"] --> B["Aynı çipli projeyi temel al<br/>asus-T00F · LineageOS 21"]
+  B --> C["T1E sürücülerini taşı"]
+  C --> D["Android 14'ü derle"]
+  D --> E["Stok sistemde root"]
+  E --> F["Özel çekirdeği<br/>kexec ile başlat"]
+  F --> G["Açılış ve donanım<br/>hatalarını çöz"]
+  G --> H["2 GB RAM için ayarla"]
+```
+
+```mermaid
+timeline
+  title Aralık 2026
+  24 Dec : Cihazın Ramos i9 olduğu bulundu : Stok ROM ve bölümler yedeklendi : Çekirdek taşındı ve ilk ROM derlendi
+  25 Dec : Stok Android üzerinde root : Android 14 ana ekranı : Ses, Bluetooth, donanımsal video
+  26 Dec : Uyku ve dokunmatik düzeldi : eMMC hataları düzeldi : Bellek ve uygulama açılış ayarı
+```
+
+## Ölçülen sonuçlar
+
+Kaydırma sırasında takılan kare oranı (ana ekran): 1920×1200'de %23–24, 1280×800'de
+%4–6. Soğuk açılış: Opera 2,8 → 1,7 sn, YouTube 4,8 → 3,0 sn (3 ölçümün ortancası).
+
+<p align="center"><img src=".github/assets/chart-jank.svg" width="100%" alt="Çözünürlüğe göre takılan kare oranı"></p>
+<p align="center"><img src=".github/assets/chart-launch.svg" width="100%" alt="Soğuk açılış süreleri: Opera ve YouTube"></p>
 
 ## Dokümanlar (İngilizce)
 

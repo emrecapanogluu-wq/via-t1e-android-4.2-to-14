@@ -42,27 +42,28 @@ adb pull /sdcard/factory.img
 
 ## The recovery net
 
-Two scripts in [`scripts/`](../scripts/) codify the way back (they use the Mac
-`fastboot` and the stock images; paths are illustrative):
+[`scripts/surgical-restore.sh`](../scripts/surgical-restore.sh) writes the stock
+`system`, `boot` and `recovery` images back over `fastboot`. It leaves the partition
+table, `factory`, `config`, `data`, `droidboot` and IFWI alone. You supply the stock
+images:
 
-- **`surgical-restore`** — restores only `system`, `boot` and `recovery` from the
-  stock images. The usual "put it back the way it was" button.
-- **`full-factory-restore`** — replays the vendor `flash.xml` order to rebuild the
-  GPT and every partition, **excluding IFWI/DnX/SoftFuse**. The heavier reset.
+```sh
+adb reboot bootloader
+scripts/surgical-restore.sh /path/to/extracted-stock-images
+```
 
-Both enter the bootloader (`droidboot`) over `fastboot` and never touch the
-low-level firmware.
-
-> On this project the stock firmware uses `fastboot oem start_partitioning` to write
-> the GPT and then flashes each image. Those OEM commands are the vendor's own,
-> documented in their `flash.xml` — ordinary fastboot, not an exploit.
+> **The vendor's full restore erases `factory` and `config`.** The sequence in the stock
+> `flash.xml` rewrites the partition table and erases `factory`, `system`, `cache`,
+> `config`, `logs`, `spare` and `data`, and it also rewrites `droidboot`. The stock ROM
+> has no copy of your `factory` and `config` data. Treat that route as a last resort, and
+> only with your own backups of both partitions. It is not scripted here for that reason.
 
 ## Confirm your rollback works *first*
 
 Before the first risky write, prove you can get back:
 
 1. Device boots to `droidboot` and your computer sees it in `fastboot devices`.
-2. `surgical-restore` runs clean on a dry read.
+2. The three stock images are extracted and match their checksums.
 3. The stock system still boots normally.
 
 Only then move on to [04 · Building Android 14](04-building-android-14.md).

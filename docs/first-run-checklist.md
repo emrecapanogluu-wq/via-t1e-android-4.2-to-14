@@ -45,7 +45,7 @@ First boot is slow (apps compile on-device). Give it ~15 minutes; capture
 - [ ] Wi-Fi  - [ ] Bluetooth  - [ ] Speaker  - [ ] Headset  - [ ] Microphone
 - [ ] Rotation  - [ ] Brightness  - [ ] Sleep/wake  - [ ] Charging  - [ ] Video playback
 - Camera may be off by default — expected.
-- No software thermal throttling yet: no long gaming/video while charging on the first
+- Critical thermal shutdown is only logged: no long gaming/video while charging on the first
   tries; watch the temperature.
 
 ## Never
