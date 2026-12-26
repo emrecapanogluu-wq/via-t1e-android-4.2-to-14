@@ -4,13 +4,18 @@
 
 # VIA T1E (Ramos i9) · Android 4.2.2 → Android 14 (LineageOS 21)
 
-[English](README.md) · **Türkçe**
+<p align="center">
+  <a href="README.md">English</a> &nbsp;·&nbsp; <strong>Türkçe</strong>
+</p>
 
-![Android](https://img.shields.io/badge/Android-14%20(LineageOS%2021)-3DDC84)
-![Nereden](https://img.shields.io/badge/nereden-Android%204.2.2%20(2013)-9e9e9e)
-![Platform](https://img.shields.io/badge/platform-Intel%20Atom%20Z2580%20%C2%B7%20x86-0071C5)
-![GPU](https://img.shields.io/badge/GPU-PowerVR%20SGX544-5A2D81)
-![Lisans](https://img.shields.io/badge/lisans-MIT%20%2F%20GPL--2.0-orange)
+<p align="center">
+  <img alt="Android 14" src="https://img.shields.io/badge/Android-14%20(LineageOS%2021)-3DDC84">
+  <img alt="Nereden" src="https://img.shields.io/badge/nereden-4.2.2%20(2013)-9e9e9e">
+  <img alt="Platform" src="https://img.shields.io/badge/platform-Intel%20Atom%20Z2580%20%C2%B7%20x86-0071C5">
+  <img alt="GPU" src="https://img.shields.io/badge/GPU-PowerVR%20SGX544-5A2D81">
+  <img alt="Durum" src="https://img.shields.io/badge/durum-a%C3%A7%C4%B1l%C4%B1yor%20%26%20kullan%C4%B1labilir-3DDC84">
+  <img alt="Lisans" src="https://img.shields.io/badge/lisans-MIT%20%2F%20GPL--2.0-orange">
+</p>
 
 2013'te **Android 4.2.2** ile çıkıp bir daha güncelleme almamış 8.9"lik Intel Atom
 "Clover Trail+" tableti **Casper VIA T1E**'ye **Android 14** kurma projesi.
@@ -27,6 +32,30 @@ izleyebileceğini anlatıyor.
 
 > **Not:** Ayrıntılı teknik dokümanlar (`docs/`) **İngilizce**dir. Bu sayfa genel bir
 > özettir.
+
+---
+
+## Bir bakışta
+
+| ✓ Çalışıyor | ◐ Kısmi | ✗ Açık / yok |
+|---|---|---|
+| Android 14 açılıyor | Kameralar (deneysel) | Bekleme tüketimi (~193 mA) |
+| Grafik — gerçek SGX544 (donanım) | Yakıt göstergesi doğruluğu | Açılış sonrası ilk dakikalar |
+| Donanımsal H.264 video | Mikrofon / kulaklık | Döndürmede YouTube takılması |
+| Ses · Wi-Fi · Bluetooth | Ağ politikası / eBPF | 1 GiB `system`'de GApps |
+| Dokunmatik · uyku/uyanma · şarj | — | GPS / pusula / modem (yok) |
+| Play Store · ARM uygulamalar | — | — |
+
+Stok 4.2.2 ile bu derleme:
+
+| | Stok (2013) | Bu derleme |
+|---|---|---|
+| Android | 4.2.2 | **14** |
+| Çekirdek | Linux 3.4.34 | Linux 3.10.107 |
+| Taban | Üretici yazılımı | LineageOS 21, kaynaktan derlendi |
+| Grafik | SGX544, eski sürücü | SGX544, güncel DDK (donanım) |
+| Video | yazılım | donanımsal H.264 |
+| ARM uygulama | — | Houdini çevirisi |
 
 ---
 
@@ -79,6 +108,12 @@ donanım devreye alma hatalarını ayıklamakla geçti.
 | 12 | [Başka bir cihaza port rehberi](docs/12-porting-to-another-device.md) |
 |  — | [Sözlük (root, bootloader, kexec…)](docs/glossary.md) |
 
+**Ayrıca:** [İlk kurulum kontrol listesi](docs/first-run-checklist.md) ·
+[SSS](FAQ.md) ·
+[Kaynaklar ve teşekkürler](SOURCES.md) ·
+[Güvenlik notları](SECURITY.md) ·
+[İndirmeler](RELEASES.md)
+
 Yeni başlıyorsan önce [Sözlük](docs/glossary.md), sonra
 [başka cihaza port rehberini](docs/12-porting-to-another-device.md) oku.
 
@@ -99,3 +134,13 @@ Yeni başlıyorsan önce [Sözlük](docs/glossary.md), sonra
 [LICENSE](LICENSE): dokümanlar/scriptler/araçlar MIT; çekirdek yamaları GPL-2.0;
 cihaz-ağacı yaması üst projenin lisansını taşır. Bu proje bağımsız ve ticari olmayan
 bir çalışmadır; Casper, Ramos, ASUS, Google veya LineageOS ile bağlantılı değildir.
+
+---
+
+<p align="center">
+  <a href="docs/12-porting-to-another-device.md">Kendi cihazına port et</a> &nbsp;·&nbsp;
+  <a href="FAQ.md">SSS</a> &nbsp;·&nbsp;
+  <a href="SOURCES.md">Kaynaklar</a> &nbsp;·&nbsp;
+  <a href="docs/glossary.md">Sözlük</a> &nbsp;·&nbsp;
+  <a href="../../releases">İndirmeler</a>
+</p>

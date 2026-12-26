@@ -4,13 +4,27 @@
 
 # VIA T1E (Ramos i9) · Android 4.2.2 → Android 14 (LineageOS 21)
 
-**English** · [Türkçe](README.tr.md)
+<p align="center">
+  <strong>English</strong> &nbsp;·&nbsp; <a href="README.tr.md">Türkçe</a>
+</p>
 
-![Android](https://img.shields.io/badge/Android-14%20(LineageOS%2021)-3DDC84)
-![From](https://img.shields.io/badge/from-Android%204.2.2%20(2013)-9e9e9e)
-![Platform](https://img.shields.io/badge/platform-Intel%20Atom%20Z2580%20%C2%B7%20x86-0071C5)
-![GPU](https://img.shields.io/badge/GPU-PowerVR%20SGX544-5A2D81)
-![License](https://img.shields.io/badge/license-MIT%20%2F%20GPL--2.0-orange)
+<p align="center">
+  <img alt="Android 14" src="https://img.shields.io/badge/Android-14%20(LineageOS%2021)-3DDC84">
+  <img alt="From Android 4.2.2" src="https://img.shields.io/badge/from-4.2.2%20(2013)-9e9e9e">
+  <img alt="Platform" src="https://img.shields.io/badge/platform-Intel%20Atom%20Z2580%20%C2%B7%20x86-0071C5">
+  <img alt="GPU" src="https://img.shields.io/badge/GPU-PowerVR%20SGX544-5A2D81">
+  <img alt="Status" src="https://img.shields.io/badge/status-boots%20%26%20usable-3DDC84">
+  <img alt="License" src="https://img.shields.io/badge/license-MIT%20%2F%20GPL--2.0-orange">
+</p>
+
+<p align="center">
+  <a href="#the-device">Device</a> &nbsp;·&nbsp;
+  <a href="#at-a-glance">Status</a> &nbsp;·&nbsp;
+  <a href="#documentation">Docs</a> &nbsp;·&nbsp;
+  <a href="docs/12-porting-to-another-device.md">Port your own</a> &nbsp;·&nbsp;
+  <a href="FAQ.md">FAQ</a> &nbsp;·&nbsp;
+  <a href="../../releases">Downloads</a>
+</p>
 
 Bringing **Android 14** to the **Casper VIA T1E** — an 8.9", Intel Atom
 "Clover Trail+" tablet that shipped in 2013 with Android 4.2.2 and never
@@ -28,6 +42,21 @@ could repeat the process for a similar device.
 > [Test results](docs/09-test-results.md) for what is verified and what is still open.
 
 <p align="center"><em>A ~13-year-old x86 tablet jumping from Android 4.2.2 (2013) to Android 14 (2023).</em></p>
+
+---
+
+## At a glance
+
+| ✓ Working | ◐ Partial | ✗ Open / none |
+|---|---|---|
+| Boots to Android 14 | Cameras (experimental) | Standby drain (~193 mA) |
+| Graphics — real SGX544 (HW) | Fuel-gauge accuracy | First-minutes lag after boot |
+| H.264 video decode (HW) | Microphone / headset | YouTube stalls on rotation |
+| Audio · Wi-Fi · Bluetooth | Network policy / eBPF | GApps in a 1 GiB `system` |
+| Touch · sleep/wake · charging | — | GPS / compass / modem (none) |
+| Play Store · ARM apps (Houdini) | — | — |
+
+Detail and evidence: [Test results](docs/09-test-results.md).
 
 ---
 
@@ -79,6 +108,20 @@ flowchart LR
 
 ---
 
+## Stock vs. this build
+
+| | Stock (2013) | This build |
+|---|---|---|
+| Android | 4.2.2 "Jelly Bean" | **14** |
+| Kernel | Linux 3.4.34 | Linux 3.10.107 |
+| Base | OEM firmware | LineageOS 21, built from source |
+| Graphics | SGX544, old driver | SGX544, current DDK (hardware) |
+| Video | software | hardware H.264 decode |
+| ARM apps | — | Houdini translation |
+| Updates | none since 2013 | current AOSP security model |
+
+---
+
 ## Documentation
 
 Read these in order; each is a stage of the project.
@@ -99,6 +142,12 @@ Read these in order; each is a stage of the project.
 | 12 | [Porting to another device](docs/12-porting-to-another-device.md) | A generic playbook for a different tablet, with or without AI help |
 |  — | [Glossary](docs/glossary.md) | Plain-language explanations: root, bootloader, kexec, OSIP, fastboot … |
 
+**Also:** [First-run checklist](docs/first-run-checklist.md) ·
+[FAQ](FAQ.md) ·
+[Sources & credits](SOURCES.md) ·
+[Security notes](SECURITY.md) ·
+[Release downloads](RELEASES.md)
+
 New to all this? Start with the [Glossary](docs/glossary.md), then
 [Porting to another device](docs/12-porting-to-another-device.md).
 
@@ -107,13 +156,17 @@ New to all this? Start with the [Glossary](docs/glossary.md), then
 ## What's in this repository
 
 ```
-docs/            Full written history and the porting playbook (start here)
+docs/            Full written history, the porting playbook, first-run checklist (start here)
 kernel/          Kernel port: patches, defconfig, build helper
 device/          Device-tree overlay patch (on top of the T00F base project)
 src/             Small C programs written for this project (root, kexec launcher, logo, diagnostics)
 boot-logo/       Tools to generate a custom splash + boot animation
-scripts/         The install / test / benchmark scripts used throughout (49 of them)
+scripts/         The install / test / benchmark scripts used throughout (+ verify-downloads.sh)
 CHANGELOG.md     Dated engineering log, newest first
+FAQ.md           Common questions
+SOURCES.md       Upstream projects, kernel sources, tools, research — all the pieces
+SECURITY.md      Why this is a debug build, and how to harden it for daily use
+RELEASES.md      The built kernel / recovery / boot images and how they're published
 ```
 
 **Built binaries** (kernel `bzImage`, `recovery.img`, `boot.img`) are published on
@@ -162,3 +215,15 @@ MIT. Kernel patches are derivative works of the Linux kernel and are **GPL-2.0**
 The device-tree patch derives from the upstream LineageOS / `asus-T00F` project and
 keeps its upstream license. This project is an independent, non-commercial effort and
 is not affiliated with Casper, Ramos, ASUS, Google or the LineageOS project.
+
+---
+
+<p align="center">
+  <a href="docs/12-porting-to-another-device.md">Port your own device</a> &nbsp;·&nbsp;
+  <a href="FAQ.md">FAQ</a> &nbsp;·&nbsp;
+  <a href="SOURCES.md">Sources &amp; credits</a> &nbsp;·&nbsp;
+  <a href="docs/glossary.md">Glossary</a> &nbsp;·&nbsp;
+  <a href="../../releases">Downloads</a>
+</p>
+
+<p align="center"><sub>From Android 4.2.2 (2013) to Android 14 (2023), on hardware that was never meant to see it.</sub></p>

@@ -1,48 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="VIA T1E (Ramos i9) — Android 4.2.2 upgraded to Android 14 (LineageOS 21)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="VIA T1E (Ramos i9) — Android 4.2.2 upgraded to Android 14 (LineageOS 21)">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0b0f1a"/>
-      <stop offset="0.55" stop-color="#0f172a"/>
-      <stop offset="1" stop-color="#111c33"/>
+      <stop offset="0" stop-color="#0a0e18"/>
+      <stop offset="0.5" stop-color="#0e1626"/>
+      <stop offset="1" stop-color="#101d36"/>
     </linearGradient>
     <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#132033"/>
+      <stop offset="0" stop-color="#15243a"/>
       <stop offset="1" stop-color="#0a1120"/>
     </linearGradient>
-    <linearGradient id="green" x1="0" y1="0" x2="1" y2="0">
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#3DDC84"/>
-      <stop offset="1" stop-color="#2bb673"/>
+      <stop offset="1" stop-color="#23a866"/>
     </linearGradient>
     <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#3DDC84" stop-opacity="0.22"/>
+      <stop offset="0" stop-color="#3DDC84" stop-opacity="0.18"/>
       <stop offset="1" stop-color="#3DDC84" stop-opacity="0"/>
     </radialGradient>
-    <style>
-      text { font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
-    </style>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0H0V26" fill="none" stroke="#223049" stroke-width="1" stroke-opacity="0.35"/>
+    </pattern>
+    <style>text{font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}</style>
   </defs>
 
-  <rect width="1200" height="320" rx="18" fill="url(#bg)"/>
-  <ellipse cx="300" cy="170" rx="300" ry="230" fill="url(#glow)"/>
-  <rect x="0" y="0" width="7" height="320" fill="url(#green)"/>
+  <rect width="1200" height="340" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="340" rx="18" fill="url(#grid)"/>
+  <ellipse cx="290" cy="170" rx="330" ry="250" fill="url(#glow)"/>
+  <rect x="0" y="0" width="6" height="340" fill="url(#green)"/>
 
   <!-- tablet -->
-  <g transform="translate(70,74)">
-    <rect x="0" y="0" width="300" height="186" rx="20" fill="#1b2435" stroke="#2b3850" stroke-width="2"/>
-    <rect x="16" y="16" width="268" height="154" rx="10" fill="url(#screen)"/>
-    <circle cx="300" cy="93" r="3.2" fill="#2b3850"/>
-    <!-- 4.2.2 -> 14 inside the screen -->
-    <text x="150" y="70" text-anchor="middle" font-size="24" fill="#5b6b86" font-weight="600">Android 4.2.2</text>
-    <text x="150" y="100" text-anchor="middle" font-size="20" fill="#3DDC84">&#8595;</text>
-    <text x="150" y="140" text-anchor="middle" font-size="40" fill="#3DDC84" font-weight="800">Android 14</text>
+  <g transform="translate(74,66)">
+    <rect x="0" y="0" width="298" height="188" rx="22" fill="#1a2436" stroke="#2b3a54" stroke-width="2"/>
+    <rect x="16" y="16" width="266" height="156" rx="10" fill="url(#screen)"/>
+    <circle cx="298" cy="94" r="3" fill="#2b3a54"/>
+    <text x="149" y="74" text-anchor="middle" font-size="22" fill="#56688a" font-weight="600">Android 4.2.2</text>
+    <text x="149" y="104" text-anchor="middle" font-size="18" fill="#3DDC84">&#8595;</text>
+    <text x="149" y="146" text-anchor="middle" font-size="42" fill="#3DDC84" font-weight="800">Android 14</text>
   </g>
 
-  <!-- text block -->
+  <!-- headline -->
   <g transform="translate(430,0)">
-    <text x="0" y="86" font-size="17" fill="#6ee7b7" letter-spacing="3" font-weight="600">INTEL x86 TABLET &#183; BUILT FROM SOURCE</text>
-    <text x="0" y="136" font-size="40" fill="#e5edf7" font-weight="800">VIA T1E <tspan fill="#8aa0bf" font-weight="600">(Ramos i9)</tspan></text>
-    <text x="0" y="196" font-size="52" fill="#ffffff" font-weight="800">Android 4.2.2 <tspan fill="#3DDC84">&#8594; 14</tspan></text>
-    <text x="0" y="238" font-size="20" fill="#9fb2cc">LineageOS 21 &#183; Atom Z2580 &#183; PowerVR SGX544 &#183; 1920&#215;1200</text>
-    <text x="0" y="270" font-size="16" fill="#5b6b86">a 2013 tablet, running the 2023 Android &#183; hardware graphics, video &amp; ARM apps</text>
+    <text x="0" y="78" font-size="15" fill="#6ee7b7" letter-spacing="3.5" font-weight="700">INTEL x86 TABLET &#183; BUILT FROM SOURCE</text>
+    <text x="0" y="126" font-size="38" fill="#eaf1fb" font-weight="800">VIA T1E <tspan fill="#8296b4" font-weight="600">(Ramos i9)</tspan></text>
+    <text x="0" y="184" font-size="50" fill="#ffffff" font-weight="800">Android 4.2.2 <tspan fill="#3DDC84">&#8594; 14</tspan></text>
+    <text x="0" y="222" font-size="18" fill="#9fb2cc">LineageOS 21 &#183; a 2013 tablet running the 2023 Android</text>
+
+    <!-- spec chips -->
+    <g font-size="14" font-weight="600" fill="#bcd0ea">
+      <g transform="translate(0,246)">
+        <rect width="118" height="30" rx="15" fill="#172338" stroke="#2b3a54"/>
+        <text x="59" y="20" text-anchor="middle">Atom Z2580</text>
+      </g>
+      <g transform="translate(128,246)">
+        <rect width="150" height="30" rx="15" fill="#172338" stroke="#2b3a54"/>
+        <text x="75" y="20" text-anchor="middle">PowerVR SGX544</text>
+      </g>
+      <g transform="translate(288,246)">
+        <rect width="78" height="30" rx="15" fill="#172338" stroke="#2b3a54"/>
+        <text x="39" y="20" text-anchor="middle">2 GB RAM</text>
+      </g>
+      <g transform="translate(376,246)">
+        <rect width="118" height="30" rx="15" fill="#172338" stroke="#2b3a54"/>
+        <text x="59" y="20" text-anchor="middle">1920&#215;1200</text>
+      </g>
+      <g transform="translate(504,246)">
+        <rect width="118" height="30" rx="15" fill="#13261c" stroke="#2f6b49"/>
+        <text x="59" y="20" text-anchor="middle" fill="#6ee7b7">HW graphics</text>
+      </g>
+    </g>
   </g>
 </svg>
