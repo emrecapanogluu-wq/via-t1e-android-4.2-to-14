@@ -7,7 +7,7 @@ device-specific. Read the warnings.
 > history is complete and reproducible by its owner. It is **not** an exploit kit and
 > does not contain a secure-boot bypass. For a different device, the equivalent step
 > is yours to perform with the published community tooling for *that* device. If a
-> device's bootloader cannot be worked with safely, the honest answer is that the
+> device's bootloader cannot be worked with safely, the answer is that the
 > project stops there.
 
 ## The obstacle
@@ -23,7 +23,7 @@ fastboot). Two consequences:
    platform!"* and writes nothing. So the usual "just boot it to test" shortcut is
    not available here.
 
-## What actually worked (the honest history)
+## What actually worked
 
 Earlier research assumed a bootloader exploit would be required. On this tablet it
 turned out **simpler**: `droidboot` accepted an **unsigned `fastboot flash system`**.

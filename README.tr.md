@@ -1,4 +1,8 @@
-# Casper VIA T1E → Android 14 (LineageOS 21)
+<p align="center">
+  <img src=".github/assets/banner.svg" alt="VIA T1E (Ramos i9) — Android 4.2.2'den Android 14'e" width="100%">
+</p>
+
+# VIA T1E (Ramos i9) · Android 4.2.2 → Android 14 (LineageOS 21)
 
 [English](README.md) · **Türkçe**
 
@@ -78,7 +82,7 @@ donanım devreye alma hatalarını ayıklamakla geçti.
 Yeni başlıyorsan önce [Sözlük](docs/glossary.md), sonra
 [başka cihaza port rehberini](docs/12-porting-to-another-device.md) oku.
 
-## ⚠️ Denemeden önce
+## Denemeden önce
 
 - **Bu bir cihazı tuğlalaştırabilir.** Her şey, verisi önemsiz yedek bir tablette
   yapıldı. Önce [kurtarma ağını](docs/03-backup-and-recovery.md) hazırla.

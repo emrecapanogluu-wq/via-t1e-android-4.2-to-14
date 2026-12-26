@@ -1,4 +1,8 @@
-# Casper VIA T1E → Android 14 (LineageOS 21)
+<p align="center">
+  <img src=".github/assets/banner.svg" alt="VIA T1E (Ramos i9) — Android 4.2.2 upgraded to Android 14 (LineageOS 21)" width="100%">
+</p>
+
+# VIA T1E (Ramos i9) · Android 4.2.2 → Android 14 (LineageOS 21)
 
 **English** · [Türkçe](README.tr.md)
 
@@ -62,6 +66,17 @@ the ROM on a Linux build host, achieved root on the stock bootloader, ran our
 custom kernel with **kexec**, then spent most of the time debugging the first boot
 and the hardware bring-up on the real tablet.
 
+```mermaid
+flowchart LR
+  A["Identify device<br/>VIA T1E = Ramos i9"] --> B["Fork SoC-family base<br/>asus-T00F · LineageOS 21"]
+  B --> C["Port T1E drivers<br/>panel · touch · Wi-Fi · audio · charger"]
+  C --> D["Build Android 14<br/>kernel + device tree + ROM"]
+  D --> E["Root on stock<br/>unsigned system flash"]
+  E --> F["Run custom kernel<br/>kexec from recovery"]
+  F --> G["Debug first boot<br/>+ bring up hardware"]
+  G --> H["Tune for 2 GB RAM<br/>+ SGX544"]
+```
+
 ---
 
 ## Documentation
@@ -78,7 +93,7 @@ Read these in order; each is a stage of the project.
 | 06 | [First-boot debugging](docs/06-first-boot-debugging.md) | The five failures that kept it from booting, and the fixes |
 | 07 | [Hardware bring-up](docs/07-hardware-bringup.md) | Display flicker, touch-after-sleep, eMMC, audio, Wi-Fi/BT, camera, charging |
 | 08 | [Performance tuning](docs/08-performance-tuning.md) | Why it was slow, and the memory/scheduler/resolution work that fixed it |
-| 09 | [Test results](docs/09-test-results.md) | ✅ what works, ⚠️ what's partial, ❌ what's still open |
+| 09 | [Test results](docs/09-test-results.md) | what works, what's partial, what's still open |
 | 10 | [AI-assisted workflow](docs/10-ai-workflow.md) | Which AI tool did what, and the (cleaned-up) prompts used |
 | 11 | [Boot logo](docs/11-boot-logo.md) | Replacing the splash safely, without touching the signed boot image |
 | 12 | [Porting to another device](docs/12-porting-to-another-device.md) | A generic playbook for a different tablet, with or without AI help |
@@ -123,7 +138,7 @@ For legal and privacy reasons, these are documented but never redistributed:
 
 ---
 
-## ⚠️ Warnings before you try this
+## Warnings before you try this
 
 - **This can brick a device.** Everything here was done on a spare tablet whose data
   did not matter. Have the [recovery net](docs/03-backup-and-recovery.md) ready first.
@@ -142,7 +157,7 @@ For legal and privacy reasons, these are documented but never redistributed:
 
 ## License
 
-See [LICENSE](LICENSE). In short: original documentation, scripts and tooling are
+See [LICENSE](LICENSE). Original documentation, scripts and tooling are
 MIT. Kernel patches are derivative works of the Linux kernel and are **GPL-2.0**.
 The device-tree patch derives from the upstream LineageOS / `asus-T00F` project and
 keeps its upstream license. This project is an independent, non-commercial effort and

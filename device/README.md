@@ -10,7 +10,7 @@ that upstream tree and keeps its upstream license.
 - Removes modem, GPS, compass and the ASUS-specific services.
 - Adds T1E **audio HAL** and **accelerometer HAL** (the base HALs target different
   chips): mixer values from the stock settings, accelerometer axes measured on the
-  device. If the hardware doesn't come up, these fail safe rather than blocking the
+  device. If the hardware doesn't come up, these fail safe instead of blocking the
   system.
 - **The ROM updater never writes `boot` or `recovery`** (`releasetools.py`): on a
   locked, signed bootloader an unsigned `boot` would make the tablet unbootable. See

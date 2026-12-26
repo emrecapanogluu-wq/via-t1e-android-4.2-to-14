@@ -55,8 +55,7 @@ swap-ins **94k → 28k**, kswapd CPU **55 → 27 s**, ANRs **1 → 0**.
 `power.cpp` had pinned the CPU at 1.6 GHz; raised to `cpuinfo_max_freq` (2.0 GHz).
 The gain was small and thermals stayed at 51/57 °C. `SCHED_FIFO` for SurfaceFlinger,
 a 1000 Hz kernel tick, a PGO'd `libhwui`, and GPU burst tuning were all tried and
-gave little or nothing — they were **measured and dropped** rather than shipped on
-faith.
+gave little or nothing. Each was **measured and dropped**; none shipped on a guess.
 
 ## App compatibility (so the Play Store would cooperate)
 

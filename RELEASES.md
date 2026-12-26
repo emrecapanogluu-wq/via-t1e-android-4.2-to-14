@@ -27,7 +27,7 @@ gh release create v1.0 \
   --notes "Custom kernel + recovery/boot images. See README and docs/. Flashing can brick a device; read docs/03 and docs/05 first."
 ```
 
-## ⚠️ Before flashing anything
+## Before flashing anything
 
 Read [docs/03 (backup & recovery)](docs/03-backup-and-recovery.md) and
 [docs/05 (root & bootloader)](docs/05-root-and-bootloader.md). Never flash another

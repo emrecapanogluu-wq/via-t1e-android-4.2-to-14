@@ -1,10 +1,10 @@
 # 09 · Test results
 
-Honest status as of the last session (late December 2026). "Verified" means observed
+Status as of the last session (late December 2026). "Verified" means observed
 on the real tablet, not inferred from a log. The whole project, breaks included, took
 about **42 hours** across several sessions.
 
-## ✅ Working and verified
+## Working and verified
 
 - **Boots to Android 14** and reaches the home screen; reboot comes straight back to
   Android (recovery is the fallback).
@@ -23,7 +23,7 @@ about **42 hours** across several sessions.
   self-update, a Unity game all installed and ran).
 - **Brightness, keyboard, standard rotation** — work.
 
-## ⚠️ Partial / needs more testing
+## Partial / needs more testing
 
 - **Cameras** — kernel drivers present, HAL stream + JPEG work, two app races fixed;
   but the camera HAL may be shipped **off** in a first release. Treat as experimental.
@@ -37,7 +37,7 @@ about **42 hours** across several sessions.
 - **Thermals** — only hardware protection + a kernel clock-drop watchdog; **no
   software thermal daemon**. Avoid long load while charging until one is added.
 
-## ❌ Open / not done
+## Open / not done
 
 - **GPS / compass / modem** — none (Wi-Fi-only tablet; GPS not wired up).
 - **Standby drain** reduction (see above).
@@ -53,7 +53,6 @@ about **42 hours** across several sessions.
 This is the newest independently-verified Android on this exact chip; the previous
 high-water mark for the SGX544 family was Android 7.1 (2019). Expect a tablet that is
 **usable for browsing, video and light apps at 1280×800**, not a smooth modern
-flagship. That it runs Android 14 with hardware graphics and video at all is the
-achievement.
+flagship.
 
 Next: [10 · AI-assisted workflow](10-ai-workflow.md).

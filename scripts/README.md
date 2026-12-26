@@ -23,7 +23,7 @@ process, warts and all. There are 49 of them.
 | `trial.sh` | Install, boot once, stream logs until boot completes or dies. |
 | `one-test.sh`, `update-sqfs.sh`, `update-sqfs2.sh`, `check-gz.sh`, `check-android.sh` | Lower-level image/boot helpers used during bring-up. |
 
-## Capture / watch (robust against USB drops & reboots)
+## Capture / watch (survive USB drops & reboots)
 
 | Script | Purpose |
 |---|---|

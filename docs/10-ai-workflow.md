@@ -94,7 +94,7 @@ Turkish chat messages). They are included because the sequence itself is instruc
 
 ## Lessons (read these before you trust an AI session)
 
-An honest review of the on-device session surfaced failure modes worth repeating:
+A review of the on-device session surfaced failure modes worth repeating:
 
 - **Success criteria can drift.** The plan said to verify touch coordinates and a
   temporary boot *before* installing; under pressure the session jumped ahead to

@@ -58,7 +58,7 @@ The boot command line (`androidboot.hardware=redhookbay`) and the OSIP boot pack
 format are **identical** to the base project's, which is why its `mkbootimg` wrapper
 and base boot image could be reused unchanged.
 
-> ⚠️ A board sharing the SoC is **not** the same board. Firmware that is specific to
+> A board sharing the SoC is **not** the same board. Firmware that is specific to
 > the chip or to another device's board — `IFWI`, `DnX`, bootloader — must never be
 > flashed from one device onto another. See [03 · Backup & recovery](03-backup-and-recovery.md).
 

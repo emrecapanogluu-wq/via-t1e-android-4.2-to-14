@@ -5,7 +5,7 @@ the T1E project. It won't be push-button — every device differs — but the sh
 the work is the same, and following the order below avoids most of the pain.
 
 > **First, a reality check.** Not every device is feasible. If its bootloader can't
-> be worked with safely, or no project exists for its SoC, the honest outcome may be
+> be worked with safely, or no project exists for its SoC, the outcome may be
 > "this one can't be done." That's a valid result, not a failure of effort.
 
 ## Phase 0 — Decide if it's worth it
@@ -71,7 +71,7 @@ with the published tooling for *your* device:
 - Prefer methods that stay **reversible** (inside `system`) over flashing signed
   partitions.
 
-Detail and the honest boundaries: [05](05-root-and-bootloader.md).
+Detail and the boundaries: [05](05-root-and-bootloader.md).
 
 ## Phase 5 — Make it boot, one failure at a time
 
