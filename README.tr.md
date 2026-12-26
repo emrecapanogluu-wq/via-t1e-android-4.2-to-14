@@ -1,0 +1,97 @@
+# Casper VIA T1E → Android 14 (LineageOS 21)
+
+[English](README.md) · **Türkçe**
+
+![Android](https://img.shields.io/badge/Android-14%20(LineageOS%2021)-3DDC84)
+![Nereden](https://img.shields.io/badge/nereden-Android%204.2.2%20(2013)-9e9e9e)
+![Platform](https://img.shields.io/badge/platform-Intel%20Atom%20Z2580%20%C2%B7%20x86-0071C5)
+![GPU](https://img.shields.io/badge/GPU-PowerVR%20SGX544-5A2D81)
+![Lisans](https://img.shields.io/badge/lisans-MIT%20%2F%20GPL--2.0-orange)
+
+2013'te **Android 4.2.2** ile çıkıp bir daha güncelleme almamış 8.9"lik Intel Atom
+"Clover Trail+" tableti **Casper VIA T1E**'ye **Android 14** kurma projesi.
+
+Bu tablet için adıyla hazır bir Android 14 yok. Bu depo, sıfırdan kaynaktan nasıl
+**derlendiğini, portlandığını, flaşlandığını, hata ayıklandığını ve ayarlandığını**
+aşama aşama belgeliyor — ve benzer bir cihaz için başkasının aynı yolu nasıl
+izleyebileceğini anlatıyor.
+
+> **Sonuç:** Android 14 T1E'de derleniyor, kuruluyor ve açılıyor; **donanım hızlandırmalı
+> grafik** (gerçek PowerVR SGX544 sürücüsü, yazılım değil), **donanımsal H.264 video
+> çözme** ve **ARM uygulama çevirisi** çalışıyor. Ses, Wi-Fi, Bluetooth, dokunmatik,
+> uyku/uyanma, şarj, ekran döndürme ve Play Store çalışıyor.
+
+> **Not:** Ayrıntılı teknik dokümanlar (`docs/`) **İngilizce**dir. Bu sayfa genel bir
+> özettir.
+
+---
+
+## Cihaz
+
+| | |
+|---|---|
+| **Pazarlanan ad** | Casper VIA T1E (Türkiye) |
+| **Aslında** | **Ramos i9** ("CA") rebrandı |
+| **İşlemci** | Intel Atom **Z2580** "Clover Trail+" — x86, 32-bit, 2 çekirdek / 4 iş parçacığı, 2.0 GHz'e kadar |
+| **GPU** | PowerVR **SGX544MP2** |
+| **RAM** | 2 GB |
+| **Ekran** | 8.9" **1920×1200** IPS, panel `LTL089CL02` (MIPI-DSI) |
+| **Dokunmatik** | FocalTech `ft5x0x`, 10 nokta |
+| **Wi-Fi / BT** | Broadcom **BCM4330** |
+| **Ses** | Cirrus Logic **CS42L73** |
+| **Kameralar** | OmniVision **OV5645** (arka) + **OV2675** (ön) |
+| **Güç** | Şarj `SMB347`, yakıt göstergesi `MAX17047` |
+| **Depolama** | eMMC, `system` bölümü **1 GiB** |
+| **Stok** | Android **4.2.2**, Linux **3.4.34**, OSIP imzalı boot, `droidboot` 0.5 |
+| **Yeni** | LineageOS **21** (Android 14), Linux **3.10.107** |
+
+## Tek paragrafta nasıl yapıldı
+
+T1E'nin kendi cihaz ağacı olmadığı için **aynı işlemci ailesinden bir telefon
+projesi** temel alındı:
+[`furkngld/lineage-21.0-asus-T00F`](https://github.com/furkngld/lineage-21.0-asus-T00F)
+(ASUS Zenfone 5). O proje bu çip için en zor kısımları zaten çözmüştü: gerçek SGX544
+grafik sürücüsü, donanımsal video çözme ve Houdini ARM çevirisi. Bizim işimiz
+**cihaza özel port**tu — T1E'nin paneli, dokunmatiği, sensörleri, Wi-Fi'si, sesi,
+şarjı ve kameraları. ROM bir Linux derleme sunucusunda derlendi, stok bootloader'da
+root alındı, özel çekirdek **kexec** ile çalıştırıldı; zamanın çoğu ilk açılış ve
+donanım devreye alma hatalarını ayıklamakla geçti.
+
+## Dokümanlar (İngilizce)
+
+| # | Aşama |
+|---|---|
+| 01 | [Cihaz tanıma](docs/01-device-identification.md) |
+| 02 | [Donanım ve bölümler](docs/02-hardware-specs.md) |
+| 03 | [Yedek ve kurtarma ağı](docs/03-backup-and-recovery.md) |
+| 04 | [Android 14'ü derleme](docs/04-building-android-14.md) |
+| 05 | [Root ve bootloader](docs/05-root-and-bootloader.md) |
+| 06 | [İlk açılış hataları](docs/06-first-boot-debugging.md) |
+| 07 | [Donanımı devreye alma](docs/07-hardware-bringup.md) |
+| 08 | [Performans ayarı](docs/08-performance-tuning.md) |
+| 09 | [Test sonuçları](docs/09-test-results.md) |
+| 10 | [AI destekli iş akışı + verilen promptlar](docs/10-ai-workflow.md) |
+| 11 | [Açılış logosu](docs/11-boot-logo.md) |
+| 12 | [Başka bir cihaza port rehberi](docs/12-porting-to-another-device.md) |
+|  — | [Sözlük (root, bootloader, kexec…)](docs/glossary.md) |
+
+Yeni başlıyorsan önce [Sözlük](docs/glossary.md), sonra
+[başka cihaza port rehberini](docs/12-porting-to-another-device.md) oku.
+
+## ⚠️ Denemeden önce
+
+- **Bu bir cihazı tuğlalaştırabilir.** Her şey, verisi önemsiz yedek bir tablette
+  yapıldı. Önce [kurtarma ağını](docs/03-backup-and-recovery.md) hazırla.
+- **Başka bir modelin `IFWI`/`DnX`/`droidboot`'unu asla flaşlama.** Düşük seviye
+  firmware cihaza özeldir; yanlışı gerçekten geri dönüşü olmayan tek hatadır.
+- **Bu bir geliştirme/hata-ayıklama derlemesidir** (SELinux permissive, adb açık,
+  root var) — günlük kullanım için sertleştir: [SECURITY.md](SECURITY.md).
+- Yayınlanan ikili dosyalar (çekirdek, recovery, boot) [Releases](../../releases)
+  sayfasında; ROM `.zip`'i, system imajları, stok firmware ve Google uygulamaları
+  (telif + boyut) **dahil değildir** — kendi ROM'unu kaynaktan derlersin.
+
+## Lisans
+
+[LICENSE](LICENSE): dokümanlar/scriptler/araçlar MIT; çekirdek yamaları GPL-2.0;
+cihaz-ağacı yaması üst projenin lisansını taşır. Bu proje bağımsız ve ticari olmayan
+bir çalışmadır; Casper, Ramos, ASUS, Google veya LineageOS ile bağlantılı değildir.

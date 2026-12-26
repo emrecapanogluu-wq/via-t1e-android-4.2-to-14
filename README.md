@@ -1,5 +1,13 @@
 # Casper VIA T1E → Android 14 (LineageOS 21)
 
+**English** · [Türkçe](README.tr.md)
+
+![Android](https://img.shields.io/badge/Android-14%20(LineageOS%2021)-3DDC84)
+![From](https://img.shields.io/badge/from-Android%204.2.2%20(2013)-9e9e9e)
+![Platform](https://img.shields.io/badge/platform-Intel%20Atom%20Z2580%20%C2%B7%20x86-0071C5)
+![GPU](https://img.shields.io/badge/GPU-PowerVR%20SGX544-5A2D81)
+![License](https://img.shields.io/badge/license-MIT%20%2F%20GPL--2.0-orange)
+
 Bringing **Android 14** to the **Casper VIA T1E** — an 8.9", Intel Atom
 "Clover Trail+" tablet that shipped in 2013 with Android 4.2.2 and never
 received another update.
