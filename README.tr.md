@@ -171,7 +171,7 @@ Kaydırma sırasında takılan kare oranı (ana ekran): 1920×1200'de %23–24, 
 ## Projeye yardım
 
 T1E, Ramos i9 veya benzer bir tabletin mi var? Bir
-[cihaz bildirimi](../../issues/new?template=device-report.yml) gönder; Türkçe yazabilirsin.
+[cihaz bildirimi](https://github.com/emrecapanogluu-wq/via-t1e-android-4.2-to-14/issues/new?template=device-report.yml) gönder; Türkçe yazabilirsin.
 Açık sorunlar [katkı sayfasında](CONTRIBUTING.md). Rehber işine yaradıysa yıldız vermen
 başkalarının bulmasını kolaylaştırır.
 

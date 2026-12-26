@@ -14,5 +14,5 @@ from this repository on the others. Use the patches and notes as a starting poin
 > A rebrand can still have different low-level firmware. Never copy IFWI, DnX or
 > `droidboot` between these devices.
 
-Do you have one of them? A [device report](../../../../issues/new?template=device-report.yml)
+Do you have one of them? A [device report](https://github.com/emrecapanogluu-wq/via-t1e-android-4.2-to-14/issues/new?template=device-report.yml)
 helps the next person, even if nothing booted.

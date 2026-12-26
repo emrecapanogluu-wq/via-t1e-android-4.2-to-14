@@ -233,7 +233,7 @@ For legal and privacy reasons, these are documented but never redistributed:
 ## Help this project
 
 Do you have a T1E, a Ramos i9 or a similar tablet? Send a
-[device report](../../issues/new?template=device-report.yml). The open problems are listed
+[device report](https://github.com/emrecapanogluu-wq/via-t1e-android-4.2-to-14/issues/new?template=device-report.yml). The open problems are listed
 in [Contributing](CONTRIBUTING.md). If the guide helped you, a star makes it easier for
 others to find.
 
