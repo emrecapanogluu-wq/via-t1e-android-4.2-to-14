@@ -15,6 +15,7 @@ not ship or daily-drive it as-is.** Before a non-debug build, harden the followi
 | adb key seeding + forced adb (`src/t1e_postboot.c`: `adb_keys_t1e` → `/data/misc/adb/adb_keys`, `sys.usb.config=adb`) | Pre-authorizes a host key and forces `adb` on, skipping the "authorize this computer?" prompt — so a captured device log could be pulled without touching the screen during bring-up. | **Remove** the key seeding and the forced-adb props from normal builds. Compile them only under an explicit debug flag or require `ro.debuggable=1`, and let users authorize hosts through the standard prompt. Fail the image build if `adb_keys_t1e` is present in a release image. |
 | `ro.debuggable` / root `su` in `system` | Root helper (`src/su.c`) is present for bring-up. | Not for a release image. Remove `su` and set `ro.debuggable=0` for a locked-down build. |
 | Critical shutdown disabled in `t1e_thermal.sh` | The script lowers the CPU clock, but at critical temperature it only logs. | Restore the shutdown before unattended use (see [docs/07](docs/07-hardware-bringup.md)). |
+| Kernel audit off by default (`kernel/late-changes/kernel19.sh`, in the published kernel) | With SELinux permissive, thousands of denial lines were using CPU time in `logd`. | Boot with `audit=1`, or drop that edit, once SELinux is enforcing. |
 
 > **No key material is shipped in this repository.** `adb_keys_t1e` is a build-time
 > artifact of the *system image* (which this repo does not include). The code here
@@ -26,7 +27,8 @@ not ship or daily-drive it as-is.** Before a non-debug build, harden the followi
 
 Per-device secrets never belong in a public repo and are not here: the device
 serial, Wi-Fi/BT MAC addresses, the `factory`/`config` calibration partitions,
-personal adb keys, and any build-host / network details. The stock firmware and
+personal adb keys, and network details. The published images do carry the generic
+build user and host names that the build tools write into them. The stock firmware and
 Google apps are excluded for copyright, not only size. See the
 [README](README.md#what-is-deliberately-not-here).
 

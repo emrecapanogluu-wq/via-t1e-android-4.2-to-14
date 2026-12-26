@@ -114,8 +114,6 @@ flowchart LR
   G --> H["Tune for 2 GB RAM<br/>+ SGX544"]
 ```
 
----
-
 ```mermaid
 timeline
   title December 2026

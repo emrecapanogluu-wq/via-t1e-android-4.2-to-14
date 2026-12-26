@@ -1,4 +1,6 @@
 #!/system/bin/sh
+# WARNING: trial build. At critical temperature this only logs; it does NOT power off.
+# An unreadable sensor reads as 0. Fix both before unattended use (see SECURITY.md).
 # T1E thermal guard. Limits are the stock thermal_sensor_config.xml values
 # (milli C): CPU 95000; skin1 60000/74000/78000; skin0 68000; battery 68000.
 F=/sys/devices/system/cpu
