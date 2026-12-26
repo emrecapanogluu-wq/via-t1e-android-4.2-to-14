@@ -45,6 +45,8 @@ adb shell getprop ro.boot.slot_suffix           # _a or _b = A/B slots
 adb shell getprop ro.boot.dynamic_partitions    # true = "super" partition
 ```
 
+The T1E's close relatives are listed in [Related devices](related-devices.md).
+
 Cheap tablets are often rebrands, so also search the stock `/system` for other brand
 names. That is how the T1E turned out to be a Ramos i9 ([01](01-device-identification.md)).
 

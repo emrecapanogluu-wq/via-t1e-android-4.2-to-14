@@ -1,0 +1,36 @@
+name: Device report
+description: Tell us what your tablet or phone is and how far you got
+title: "[Device] "
+body:
+  - type: markdown
+    attributes:
+      value: Remove serial numbers, MAC addresses and IMEI numbers before you post.
+  - type: input
+    id: model
+    attributes:
+      label: Model and brand
+      placeholder: Casper VIA T1E, Ramos i9, Flipkart XT901 ...
+    validations:
+      required: true
+  - type: textarea
+    id: facts
+    attributes:
+      label: Device facts
+      description: Output of the commands in step 1 of the porting guide
+      render: text
+  - type: dropdown
+    id: stage
+    attributes:
+      label: How far did you get?
+      options:
+        - Only identified it
+        - Built the kernel or ROM
+        - Boots to recovery
+        - Boots to Android
+        - In use
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What works, what fails

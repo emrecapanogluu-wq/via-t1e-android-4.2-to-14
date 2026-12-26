@@ -37,7 +37,7 @@ Knowing it is a Ramos i9 / `redhookbay` board told us:
    does hardware H.264 decode, and runs ARM apps through Houdini — the three hardest
    problems for this chip, solved upstream.
 3. **Which sources exist for our exact kernel.** The Ramos i9 kernel source
-   (`alef78/x86_ramos_i9_kernel`) gave us the T1E's own panel, touch, charger and
+   (`alef78/x86_ramos_i9_kernel`, unofficial) gave us the T1E's own panel, touch, charger and
    sensor drivers to port forward.
 
 ## The deltas we had to port

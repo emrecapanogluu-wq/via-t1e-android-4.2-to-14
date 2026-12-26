@@ -16,7 +16,9 @@ porting a similar device, this list is your starting map.
 ## Device kernel (the T1E's own drivers)
 
 - **[alef78/x86_ramos_i9_kernel](https://github.com/alef78/x86_ramos_i9_kernel)** —
-  the Ramos i9 stock kernel source. Our panel (`LTL089CL02`), touch (`ft5x0x`),
+  an **unofficial** 3.10.20 kernel for the Ramos i9. Ramos never published its kernel
+  source, so alef78 rebuilt the drivers, partly by reverse engineering, and made them work
+  after `kexec`. Our panel (`LTL089CL02`), touch (`ft5x0x`),
   charger (`smb347`), gauge (`max17047`), audio (`cs42l73`) and sensor (`bma250`)
   drivers were ported forward from here.
 - **[alef78/x86_ramos_i9_kexec_tools](https://github.com/alef78/x86_ramos_i9_kexec_tools)**

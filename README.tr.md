@@ -39,6 +39,7 @@ izleyebileceğini anlatıyor.
 |---|---|
 | **Başka bir tablet veya telefonda** yapmak | [Uyarlama rehberi](docs/12-porting-to-another-device.tr.md) (Türkçe): karar şeması ve beş adım |
 | **T1E veya Ramos i9'da** yapmak | [Yedek](docs/03-backup-and-recovery.md) → [Derleme](docs/04-building-android-14.md) → [Root ve bootloader](docs/05-root-and-bootloader.md) → [Kontrol listesi](docs/first-run-checklist.md) |
+| **Kendi modeline** bakmak | [Benzer cihazlar](docs/related-devices.md): Ramos i9, Flipkart XT901, Acer A1-830, Zenfone 5 |
 | **Neyin çalıştığını** görmek | [Test sonuçları](docs/09-test-results.md) |
 | Bir **kelimeye** bakmak | [Sözlük](docs/glossary.md) |
 
@@ -151,7 +152,8 @@ Kaydırma sırasında takılan kare oranı (ana ekran): 1920×1200'de %23–24, 
 [SSS](FAQ.md) ·
 [Kaynaklar ve teşekkürler](SOURCES.md) ·
 [Güvenlik notları](SECURITY.md) ·
-[İndirmeler](RELEASES.md)
+[İndirmeler](RELEASES.md) ·
+[Katkı](CONTRIBUTING.md)
 
 
 ## Denemeden önce
@@ -165,6 +167,13 @@ Kaydırma sırasında takılan kare oranı (ana ekran): 1920×1200'de %23–24, 
 - Yayınlanan ikili dosyalar (çekirdek, recovery, boot) [Releases](../../releases)
   sayfasında; ROM `.zip`'i, system imajları, stok firmware ve Google uygulamaları
   (telif + boyut) **dahil değildir** — kendi ROM'unu kaynaktan derlersin.
+
+## Projeye yardım
+
+T1E, Ramos i9 veya benzer bir tabletin mi var? Bir
+[cihaz bildirimi](../../issues/new?template=device-report.yml) gönder; Türkçe yazabilirsin.
+Açık sorunlar [katkı sayfasında](CONTRIBUTING.md). Rehber işine yaradıysa yıldız vermen
+başkalarının bulmasını kolaylaştırır.
 
 ## Lisans
 
