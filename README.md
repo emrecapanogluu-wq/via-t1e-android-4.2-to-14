@@ -114,16 +114,7 @@ the ROM on a Linux build host, achieved root on the stock bootloader, ran our
 custom kernel with **kexec**, then spent most of the time debugging the first boot
 and the hardware bring-up on the real tablet.
 
-```mermaid
-flowchart LR
-  A["Identify device<br/>VIA T1E = Ramos i9"] --> B["Fork SoC-family base<br/>asus-T00F · LineageOS 21"]
-  B --> C["Port T1E drivers<br/>panel · touch · Wi-Fi · audio · charger"]
-  C --> D["Build Android 14<br/>kernel + device tree + ROM"]
-  D --> E["Root on stock<br/>unsigned system flash"]
-  E --> F["Run custom kernel<br/>kexec from system"]
-  F --> G["Debug first boot<br/>+ bring up hardware"]
-  G --> H["Tune for 2 GB RAM<br/>+ SGX544"]
-```
+<p align="center"><img src=".github/assets/steps.svg" width="100%" alt="Eight steps: identify, choose a base, add drivers, build, root, start with kexec, debug, tune"></p>
 
 ```mermaid
 timeline

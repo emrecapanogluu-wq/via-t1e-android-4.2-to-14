@@ -27,7 +27,7 @@ locally under `dist/` (git-ignored) and attached to a GitHub
 ```sh
 gh release create v1.0 \
   dist/bzImage-t1e dist/recovery-t1e.img dist/boot-t1e.img dist/SHA256SUMS \
-  --title "Casper VIA T1E · Android 14 · v1.0" \
+  --title "VIA T1E (Ramos i9) · Android 4.2.2 → 14 · v1.0" \
   --notes "Custom kernel + recovery/boot images. See README and docs/. Flashing can brick a device; read docs/03 and docs/05 first."
 ```
 

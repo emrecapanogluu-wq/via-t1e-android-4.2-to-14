@@ -12,13 +12,13 @@ hangi hazır projeyi temel alacağın.
 
 ```mermaid
 flowchart TD
-  A["1 · Cihazı tanı"] --> B{"Tam bu model için<br/>hazır ROM var mı?"}
+  A["1 · Cihazı tanı"] --> B("Tam bu model için<br/>hazır ROM var mı?")
   B -->|"evet"| C["Onu kur.<br/>Uyarlama gerekmez"]
-  B -->|"hayır"| D{"Bootloader kilidi<br/>açılabiliyor mu?"}
-  D -->|"evet"| E{"Treble var mı,<br/>Android 9 veya üstü mü?"}
+  B -->|"hayır"| D("Bootloader kilidi<br/>açılabiliyor mu?")
+  D -->|"evet"| E("Treble var mı,<br/>Android 9 veya üstü mü?")
   E -->|"evet"| F["Yol A<br/>GSI dene"]
   E -->|"hayır"| G["Yol B<br/>benzer cihazdan uyarla"]
-  D -->|"hayır"| H{"Tam bu model için<br/>yayımlanmış yöntem var mı?"}
+  D -->|"hayır"| H("Tam bu model için<br/>yayımlanmış yöntem var mı?")
   H -->|"evet"| G
   H -->|"hayır"| I["Dur.<br/>Başka cihaz seç"]
 ```
@@ -133,7 +133,7 @@ modu vardır. Kilit açma kuralları marka, model ve ülkeye göre farklıdır.
 
 ## Yapay zekâ ile çalışırken
 
-1. adımdaki bilgilerle başla. Şunu yapıştırabilirsin:
+İlk adımda topladığın bilgilerle başla. Şunu yapıştırabilirsin:
 
 ```text
 Bu cihaza daha yeni bir Android sürümü kurmak istiyorum. Yedek cihaz; verileri silinebilir.

@@ -111,16 +111,7 @@ grafik sürücüsü, donanımsal video çözme ve Houdini ARM çevirisi. Bizim i
 root alındı, özel çekirdek **kexec** ile çalıştırıldı; zamanın çoğu ilk açılış ve
 donanım devreye alma hatalarını ayıklamakla geçti.
 
-```mermaid
-flowchart LR
-  A["Cihazı tanı<br/>VIA T1E = Ramos i9"] --> B["Aynı çipli projeyi temel al<br/>asus-T00F · LineageOS 21"]
-  B --> C["T1E sürücülerini taşı"]
-  C --> D["Android 14'ü derle"]
-  D --> E["Stok sistemde root"]
-  E --> F["Özel çekirdeği<br/>kexec ile başlat"]
-  F --> G["Açılış ve donanım<br/>hatalarını çöz"]
-  G --> H["2 GB RAM için ayarla"]
-```
+<p align="center"><img src=".github/assets/steps.tr.svg" width="100%" alt="Sekiz adım: tanı, temel seç, sürücü ekle, derle, root al, kexec ile başlat, hata ayıkla, ayarla"></p>
 
 ```mermaid
 timeline
@@ -135,8 +126,8 @@ timeline
 Kaydırma sırasında takılan kare oranı (ana ekran): 1920×1200'de %23–24, 1280×800'de
 %4–6. Soğuk açılış: Opera 2,8 → 1,7 sn, YouTube 4,8 → 3,0 sn (3 ölçümün ortancası).
 
-<p align="center"><img src=".github/assets/chart-jank.svg" width="100%" alt="Çözünürlüğe göre takılan kare oranı"></p>
-<p align="center"><img src=".github/assets/chart-launch.svg" width="100%" alt="Soğuk açılış süreleri: Opera ve YouTube"></p>
+<p align="center"><img src=".github/assets/chart-jank.tr.svg" width="100%" alt="Çözünürlüğe göre takılan kare oranı"></p>
+<p align="center"><img src=".github/assets/chart-launch.tr.svg" width="100%" alt="Soğuk açılış süreleri: Opera ve YouTube"></p>
 
 ## Dokümanlar (İngilizce)
 

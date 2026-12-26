@@ -12,13 +12,13 @@ build on.
 
 ```mermaid
 flowchart TD
-  A["1 · Identify the device"] --> B{"Is there already a ROM<br/>for this exact model?"}
+  A["1 · Identify the device"] --> B("Is there already a ROM<br/>for this exact model?")
   B -->|"yes"| C["Install that one.<br/>You do not need a port"]
-  B -->|"no"| D{"Can the bootloader<br/>be unlocked?"}
-  D -->|"yes"| E{"Treble device,<br/>Android 9 or newer?"}
+  B -->|"no"| D("Can the bootloader<br/>be unlocked?")
+  D -->|"yes"| E("Treble device,<br/>Android 9 or newer?")
   E -->|"yes"| F["Route A<br/>try a GSI"]
   E -->|"no"| G["Route B<br/>port from a similar device"]
-  D -->|"no"| H{"Is there a published method<br/>for this exact model?"}
+  D -->|"no"| H("Is there a published method<br/>for this exact model?")
   H -->|"yes"| G
   H -->|"no"| I["Stop.<br/>Use another device"]
 ```
