@@ -39,7 +39,7 @@ boot). It was also behind a ~500 ms Bluetooth start-up crash.
 **Symptom:** `system_server` blocked 68 s in `NetdService.get`; the BPF loader
 finished with status 1 and `ro.kernel.ebpf.supported=false`.
 **Cause:** LineageOS's `NetdUpdatable` treated the eBPF property as always-true.
-**Fix:** a narrow patch (`netd-property.patch`) that skips the eBPF init path *only*
+**Fix:** a narrow patch (`platform/patches/packages-modules-Connectivity.patch`) that skips the eBPF init path *only*
 when the property is explicitly false, preserving the Android default otherwise.
 (This port does not provide eBPF; traffic accounting and network policy therefore
 need separate testing.)

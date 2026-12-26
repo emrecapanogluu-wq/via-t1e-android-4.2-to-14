@@ -1,0 +1,26 @@
+diff -ruN a/simpleperf/read_elf.cpp b/simpleperf/read_elf.cpp
+--- a/simpleperf/read_elf.cpp
++++ b/simpleperf/read_elf.cpp
+@@ -82,6 +82,9 @@
+ }
+ 
+ ElfStatus IsValidElfFile(int fd, uint64_t file_offset) {
++  // Never read device nodes (a mapped /dev/dri/card0 blocks forever).
++  struct stat st;
++  if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) return ElfStatus::FILE_MALFORMED;
+   char buf[4];
+   if (!android::base::ReadFullyAtOffset(fd, buf, 4, file_offset)) {
+     return ElfStatus::READ_FAILED;
+diff -ruN a/simpleperf/utils.cpp b/simpleperf/utils.cpp
+--- a/simpleperf/utils.cpp
++++ b/simpleperf/utils.cpp
+@@ -85,6 +85,9 @@
+ }
+ 
+ std::unique_ptr<ArchiveHelper> ArchiveHelper::CreateInstance(const std::string& filename) {
++  if (!IsRegularFile(filename)) {
++    return nullptr;
++  }
+   android::base::unique_fd fd = FileHelper::OpenReadOnly(filename);
+   if (fd == -1) {
+     return nullptr;

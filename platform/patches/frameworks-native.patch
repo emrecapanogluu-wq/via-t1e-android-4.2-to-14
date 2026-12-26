@@ -1,0 +1,78 @@
+diff -ruN a/libs/renderengine/gl/GLESRenderEngine.cpp b/libs/renderengine/gl/GLESRenderEngine.cpp
+--- a/libs/renderengine/gl/GLESRenderEngine.cpp
++++ b/libs/renderengine/gl/GLESRenderEngine.cpp
+@@ -1024,6 +1024,7 @@
+ 
+     // Bind the texture and turn our EGLImage into a texture
+     glBindTexture(GL_TEXTURE_2D, textureName);
++    mDrawingTextureHoldsImage = true;
+     glEGLImageTargetTexture2DOES(GL_TEXTURE_2D, (GLeglImageOES)eglImage);
+ 
+     // Bind the Framebuffer to render into
+@@ -1058,8 +1059,13 @@
+     }
+ 
+     // Bind the texture to placeholder so that backing image data can be freed.
+-    GLFramebuffer* glFramebuffer = static_cast<GLFramebuffer*>(getFramebufferForDrawing());
+-    glFramebuffer->allocateBuffers(1, 1, mPlaceholderDrawBuffer);
++    // T1E: when the frame went to a cached FBO this texture is still the placeholder. Respecifying
++    // it makes the SGX driver destroy and create a render target, 45% of our CPU time per frame.
++    if (mDrawingTextureHoldsImage) {
++        GLFramebuffer* glFramebuffer = static_cast<GLFramebuffer*>(getFramebufferForDrawing());
++        glFramebuffer->allocateBuffers(1, 1, mPlaceholderDrawBuffer);
++        mDrawingTextureHoldsImage = false;
++    }
+ 
+     // Release the cached fence here, so that we don't churn reallocations when
+     // we could no-op repeated calls of this method instead.
+@@ -1140,6 +1146,9 @@
+             if (mFramebufferImageCache.size() >= mFramebufferImageCacheSize) {
+                 EGLImageKHR expired = mFramebufferImageCache.front().second;
+                 mFramebufferImageCache.pop_front();
++                // The cached FBO still references this image: drop it first, and
++                // before the driver can hand out the same handle again.
++                destroyCachedFbo(expired);
+                 eglDestroyImageKHR(mEGLDisplay, expired);
+                 DEBUG_EGL_IMAGE_TRACKER_DESTROY();
+             }
+diff -ruN a/libs/renderengine/gl/GLESRenderEngine.h b/libs/renderengine/gl/GLESRenderEngine.h
+--- a/libs/renderengine/gl/GLESRenderEngine.h
++++ b/libs/renderengine/gl/GLESRenderEngine.h
+@@ -251,6 +251,8 @@
+     std::mutex mRenderingMutex;
+ 
+     std::unique_ptr<Framebuffer> mDrawingBuffer;
++    // T1E: true while the texture of mDrawingBuffer itself (not a cached FBO) refers to an EGLImage.
++    bool mDrawingTextureHoldsImage = true;
+     // this is a 1x1 RGB buffer, but over-allocate in case a driver wants more
+     // memory or if it needs to satisfy alignment requirements. In this case:
+     // assume that each channel requires 4 bytes, and add 3 additional bytes to
+diff -ruN a/libs/renderengine/gl/GLFramebuffer.cpp b/libs/renderengine/gl/GLFramebuffer.cpp
+--- a/libs/renderengine/gl/GLFramebuffer.cpp
++++ b/libs/renderengine/gl/GLFramebuffer.cpp
+@@ -48,6 +48,11 @@
+     ATRACE_CALL();
+     if (mEGLImage != EGL_NO_IMAGE_KHR) {
+         if (!usingFramebufferCache) {
++            // PowerVR SGX keeps an unreferenced pointer to the render sync object of the
++            // image bound to our texture. Respecify the texture while the image is alive,
++            // otherwise the next glTexImage2D (cleanupPostRender) waits on freed memory.
++            const uint32_t placeholder[4] = {0, 0, 0, 0};
++            allocateBuffers(1, 1, const_cast<uint32_t*>(placeholder));
+             eglDestroyImageKHR(mEGLDisplay, mEGLImage);
+             DEBUG_EGL_IMAGE_TRACKER_DESTROY();
+         }
+diff -ruN a/opengl/libs/EGL/egl_display.cpp b/opengl/libs/EGL/egl_display.cpp
+--- a/opengl/libs/EGL/egl_display.cpp
++++ b/opengl/libs/EGL/egl_display.cpp
+@@ -353,7 +353,9 @@
+             if (android::base::GetBoolProperty("service.sf.present_timestamp", false)) {
+                 mExtensionString.append("EGL_ANDROID_get_frame_timestamps ");
+             }
+-        } else {
++        } else if (android::base::GetBoolProperty("service.sf.present_timestamp", false)) {
++            // T1E: the HWC reports unreliable present fences, and the ARM translator returns null for
++            // eglGetFrameTimestampSupportedANDROID, which Unity calls when it sees this extension.
+             mExtensionString.append("EGL_ANDROID_get_frame_timestamps ");
+         }
+ 

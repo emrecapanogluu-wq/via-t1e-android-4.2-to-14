@@ -46,12 +46,13 @@ could repeat the process for a similar device.
 | You want to | Read |
 |---|---|
 | Do this on **another tablet or phone** | [Porting guide](docs/12-porting-to-another-device.md): a decision chart, then five steps |
-| Do this on a **T1E or Ramos i9** | [Backup](docs/03-backup-and-recovery.md) → [Build](docs/04-building-android-14.md) → [Root and bootloader](docs/05-root-and-bootloader.md) → [First-run checklist](docs/first-run-checklist.md) |
+| Do this on a **T1E or Ramos i9** | [Backup](docs/03-backup-and-recovery.md) → [Build](rom/README.md) → [Root and bootloader](docs/05-root-and-bootloader.md) → [First-run checklist](docs/first-run-checklist.md) |
 | Check **your own model** | [Related devices](docs/related-devices.md): Ramos i9, Flipkart XT901, Acer A1-830, Zenfone 5 |
 | See **what works** | [Test results](docs/09-test-results.md) |
 | Look up a **word** | [Glossary](docs/glossary.md) |
 
-There is no ready-to-install ROM file here. You build it yourself.
+There is no ready-to-install ROM file here: it would contain Google and Intel/ASUS files we may not
+redistribute. [`rom/build.sh`](rom/README.md) downloads the public sources, applies every patch and builds one.
 
 ## Screenshots
 

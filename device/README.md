@@ -21,8 +21,9 @@ that upstream tree and keeps its upstream license.
 ## Applying
 
 ```sh
-# from the base project's device/asus/T00F directory:
+# from the root of the source tree; rom/build.sh does this for you
 zcat /path/to/t1e-device-all.patch.gz | git apply
+patch -d device/asus/T00F -p1 < /path/to/t1e-device-late.patch
 ```
 
 Reuses the base project's `mkbootimg/mkbootimg-wrap` and base boot image for OSIP

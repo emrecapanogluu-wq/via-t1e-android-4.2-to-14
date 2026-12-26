@@ -1,0 +1,103 @@
+diff -ruN --no-dereference a/BoardConfig.mk b/BoardConfig.mk
+--- a/BoardConfig.mk
++++ b/BoardConfig.mk
+@@ -77,6 +77,8 @@
+ 
+ # Bluetooth
+ BOARD_HAVE_BLUETOOTH := true
++BOARD_HAVE_BLUETOOTH_BCM := true
++BOARD_CUSTOM_BT_CONFIG := device/asus/T00F/bluetooth/vnd_t1e.txt
+ BOARD_BLUETOOTH_BDROID_BUILDCFG_INCLUDE_DIR := device/asus/T00F/bluetooth
+ 
+ # Camera
+diff -ruN --no-dereference a/bluetooth/vnd_t1e.txt b/bluetooth/vnd_t1e.txt
+--- a/bluetooth/vnd_t1e.txt
++++ b/bluetooth/vnd_t1e.txt
+@@ -0,0 +1,6 @@
++BLUETOOTH_UART_DEVICE_PORT = "/dev/ttyMFD0"
++FW_PATCHFILE_LOCATION = "/etc/firmware/"
++UART_TARGET_BAUD_RATE = 3000000
++UART_FORCE_TWO_STOPBITS = FALSE
++LPM_SLEEP_MODE = FALSE
++FW_PATCH_SETTLEMENT_DELAY_MS = 100
+diff -ruN --no-dereference a/liblights/lights.c b/liblights/lights.c
+--- a/liblights/lights.c
++++ b/liblights/lights.c
+@@ -121,7 +121,9 @@
+         struct light_state_t const* state)
+ {
+     int err = 0;
+-    int brightness = (state->color & 0xff);
++    /* psb-bl accepts 0..100; Android sends 0..255. Never round a lit panel down to off. */
++    int level = (state->color & 0xff);
++    int brightness = level ? 1 + (level - 1) * 99 / 254 : 0;
+     if(!dev) {
+         return -1;
+     }
+diff -ruN --no-dereference a/power/power.cpp b/power/power.cpp
+--- a/power/power.cpp
++++ b/power/power.cpp
+@@ -34,7 +34,8 @@
+ #define POWERSAVE_MIN_FREQ 800000
+ #define POWERSAVE_MAX_FREQ 933000
+ #define BIAS_PERF_MIN_FREQ 1333000
+-#define NORMAL_MAX_FREQ 1600000
++#define FALLBACK_MAX_FREQ 1600000
++#define CPU0_HW_MAX_FREQ "/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq"
+ #define SCREEN_OFF_TARGET_MAX_FREQ 800000
+ #define BOOSTPULSE_PATH "/sys/devices/system/cpu/cpufreq/interactive/boostpulse"
+ #define TOUCHBOOSTPULSE_PATH "/sys/devices/system/cpu/cpufreq/interactive/touchboostpulse"
+@@ -172,19 +173,36 @@
+     return true;
+ }
+ 
++/* Z2560 stops at 1.6 GHz, Z2580 (Casper T1E) runs at 2.0 GHz. */
++static int hw_max_freq(void)
++{
++    static int cached = 0;
++    char buf[BUF_SIZE];
++
++    if (!cached) {
++        int freq = sysfs_read(CPU0_HW_MAX_FREQ, buf) > 0 ? atoi(buf) : 0;
++        if (freq < POWERSAVE_MAX_FREQ)
++            return FALLBACK_MAX_FREQ;
++        cached = freq;
++    }
++    return cached;
++}
++
+ static void get_profile_limits(int profile, int *min_freq, int *max_freq)
+ {
++    const int full = hw_max_freq();
++
+     *min_freq = POWERSAVE_MIN_FREQ;
+-    *max_freq = NORMAL_MAX_FREQ;
++    *max_freq = full;
+ 
+     switch (profile) {
+     case PROFILE_HIGH_PERFORMANCE:
+-        *min_freq = NORMAL_MAX_FREQ;
+-        *max_freq = NORMAL_MAX_FREQ;
++        *min_freq = full;
++        *max_freq = full;
+         break;
+     case PROFILE_BIAS_PERFORMANCE:
+         *min_freq = BIAS_PERF_MIN_FREQ;
+-        *max_freq = NORMAL_MAX_FREQ;
++        *max_freq = full;
+         break;
+     case PROFILE_BIAS_POWER:
+     case PROFILE_POWER_SAVE:
+diff -ruN --no-dereference a/sensors/sensors.c b/sensors/sensors.c
+--- a/sensors/sensors.c
++++ b/sensors/sensors.c
+@@ -79,7 +79,8 @@
+         if (fd < 0)
+             continue;
+         if (ioctl(fd, EVIOCGNAME(sizeof(name) - 1), name) >= 0 && !strcmp(name, ACCEL_NAME)) {
+-            snprintf(c->sysfs, sizeof(c->sysfs), "/sys/class/input/event%d/device", i);
++            snprintf(c->sysfs, sizeof(c->sysfs),
++                     "/sys/class/input/event%d/device/device/accelerometer", i);
+             c->fd = fd;
+             return 0;
+         }

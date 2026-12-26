@@ -16,6 +16,7 @@ ramdisk.img
 # Stock firmware, system images, Google apps — never committed (size + redistribution)
 stok-rom/
 system*
+!platform/patches/system-*.patch
 *.apex
 
 # Per-device secrets — never committed

@@ -1,0 +1,11 @@
+art art.patch
+frameworks/av frameworks-av.patch
+frameworks/base frameworks-base.patch
+frameworks/native frameworks-native.patch
+hardware/interfaces hardware-interfaces.patch
+packages/apps/Camera2 packages-apps-Camera2.patch
+packages/inputmethods/LatinIME packages-inputmethods-LatinIME.patch
+packages/modules/Connectivity packages-modules-Connectivity.patch
+platform_testing platform_testing.patch
+system/extras system-extras.patch
+system/libhidl system-libhidl.patch

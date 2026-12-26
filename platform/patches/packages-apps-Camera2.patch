@@ -1,0 +1,18 @@
+diff -ruN a/src/com/android/camera/data/CameraFilmstripDataAdapter.java b/src/com/android/camera/data/CameraFilmstripDataAdapter.java
+--- a/src/com/android/camera/data/CameraFilmstripDataAdapter.java
++++ b/src/com/android/camera/data/CameraFilmstripDataAdapter.java
+@@ -248,7 +248,13 @@
+ 
+         if ((oldPos != -1) && (oldPos != pos)) {
+             Log.v(TAG, "found duplicate data: " + uri);
+-            removeAt(oldPos);
++            // The media observer listed this photo before its capture session finished. Both
++            // entries are the same file, so only drop the entry: removeAt() would delete the
++            // photo from storage on the next removal.
++            FilmstripItem duplicate = mFilmstripItems.remove(oldPos);
++            if (mListener != null) {
++                mListener.onFilmstripItemRemoved(oldPos, duplicate);
++            }
+         }
+     }
+ 

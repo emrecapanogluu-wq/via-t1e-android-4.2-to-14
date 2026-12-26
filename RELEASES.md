@@ -19,8 +19,7 @@ locally under `dist/` (git-ignored) and attached to a GitHub
 
 > Not published: the full ROM `.zip` and `system` images (redistribution + size),
 > stock firmware (copyrighted), Google apps (Google's), and any per-device data.
-> Build the ROM yourself from [`kernel/`](kernel/) + [`device/`](device/) per
-> [docs/04](docs/04-building-android-14.md).
+> Build the ROM yourself with [`rom/build.sh`](rom/README.md).
 
 ## Creating the GitHub release (after pushing the repo)
 

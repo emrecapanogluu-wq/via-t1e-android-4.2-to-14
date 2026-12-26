@@ -1,0 +1,17 @@
+diff -ruN a/graphics/allocator/2.0/utils/passthrough/include/allocator-passthrough/2.0/Gralloc0Hal.h b/graphics/allocator/2.0/utils/passthrough/include/allocator-passthrough/2.0/Gralloc0Hal.h
+--- a/graphics/allocator/2.0/utils/passthrough/include/allocator-passthrough/2.0/Gralloc0Hal.h
++++ b/graphics/allocator/2.0/utils/passthrough/include/allocator-passthrough/2.0/Gralloc0Hal.h
+@@ -130,10 +130,12 @@
+             return Error::BAD_VALUE;
+         }
+ 
++        // The 2013 PowerVR gralloc rejects bits defined after it. VIDEO_DECODER is only a hint.
++        const int usage = static_cast<int>(info.usage & ~(UINT64_C(1) << 22));
+         const native_handle_t* buffer = nullptr;
+         int stride = 0;
+         int result = mDevice->alloc(mDevice, info.width, info.height, static_cast<int>(info.format),
+-                                    info.usage, &buffer, &stride);
++                                    usage, &buffer, &stride);
+         switch (result) {
+             case 0:
+                 *outBuffer = buffer;

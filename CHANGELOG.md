@@ -3,6 +3,14 @@
 Dated record of the work, newest first. Condensed and translated from the session
 logs. Image/kernel numbers are internal build iterations.
 
+## 2026-12-27 — complete source
+
+- Kernel #24 can be rebuilt from this repository: the last changes are in
+  `t1e-kernel-late.patch`. A clean rebuild differs from the published kernel only in
+  build times, file dates and the build ID.
+- `rom/build.sh` downloads pinned sources, applies every patch and builds the ROM ZIP.
+- The full set of Android patches replaces the five early ones in `platform/patches/`.
+
 ## 2026-12-26 — stability & performance (image 30, kernel #24)
 
 - **Touch-after-sleep fixed** and **real S3 suspend works with Bluetooth on** (14-min

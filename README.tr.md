@@ -38,12 +38,13 @@ izleyebileceğini anlatıyor.
 | Ne istiyorsun | Ne okumalısın |
 |---|---|
 | **Başka bir tablet veya telefonda** yapmak | [Uyarlama rehberi](docs/12-porting-to-another-device.tr.md) (Türkçe): karar şeması ve beş adım |
-| **T1E veya Ramos i9'da** yapmak | [Yedek](docs/03-backup-and-recovery.md) → [Derleme](docs/04-building-android-14.md) → [Root ve bootloader](docs/05-root-and-bootloader.md) → [Kontrol listesi](docs/first-run-checklist.md) |
+| **T1E veya Ramos i9'da** yapmak | [Yedek](docs/03-backup-and-recovery.md) → [Derleme](rom/README.md) → [Root ve bootloader](docs/05-root-and-bootloader.md) → [Kontrol listesi](docs/first-run-checklist.md) |
 | **Kendi modeline** bakmak | [Benzer cihazlar](docs/related-devices.md): Ramos i9, Flipkart XT901, Acer A1-830, Zenfone 5 |
 | **Neyin çalıştığını** görmek | [Test sonuçları](docs/09-test-results.md) |
 | Bir **kelimeye** bakmak | [Sözlük](docs/glossary.md) |
 
-Burada kurulmaya hazır bir ROM dosyası yok; kendin derlersin.
+Burada kurulmaya hazır bir ROM dosyası yok; içinde dağıtma hakkımız olmayan Google ve Intel/ASUS dosyaları olurdu.
+[`rom/build.sh`](rom/README.md) açık kaynakları indirir, tüm yamaları uygular ve ROM'u derler.
 
 ## Ekran görüntüleri
 

@@ -1,3 +1,4 @@
+diff -ruN a/netd/NetdUpdatable.cpp b/netd/NetdUpdatable.cpp
 --- a/netd/NetdUpdatable.cpp
 +++ b/netd/NetdUpdatable.cpp
 @@ -31,7 +31,9 @@

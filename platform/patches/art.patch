@@ -1,18 +1,16 @@
-diff --git a/libartbase/base/memfd.cc b/libartbase/base/memfd.cc
-index 58b3e1c..c669bdf 100644
+diff -ruN a/libartbase/base/memfd.cc b/libartbase/base/memfd.cc
 --- a/libartbase/base/memfd.cc
 +++ b/libartbase/base/memfd.cc
-@@ -63,7 +63,14 @@ int memfd_create(const char* name, unsigned int flags) {
+@@ -63,7 +63,13 @@
    if (uname(&uts) != 0 ||
        strcmp(uts.sysname, "Linux") != 0 ||
        sscanf(uts.release, "%d.%d", &major, &minor) != 2 ||
 -      (major < kRequiredMajor || (major == kRequiredMajor && minor < kRequiredMinor))) {
 +      ((major < kRequiredMajor || (major == kRequiredMajor && minor < kRequiredMinor))
 +#if defined(__ANDROID__) && defined(__i386__)
-+       // Only T1E kernel build 8 was verified on-device with memfd_create flags 0..3.
++       // The T1E 3.10.107 kernel backports memfd_create (flags 0..3 verified on-device).
 +       && !(strcmp(uts.machine, "i686") == 0 &&
-+            strcmp(uts.release, "3.10.107") == 0 &&
-+            strcmp(uts.version, "#8 SMP PREEMPT Fri Dec 25 10:55:36 UTC 2026") == 0)
++            strcmp(uts.release, "3.10.107") == 0)
 +#endif
 +       )) {
      errno = ENOSYS;

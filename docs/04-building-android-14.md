@@ -1,5 +1,8 @@
 # 04 · Building Android 14
 
+> **Short version:** [`rom/build.sh`](../rom/README.md) downloads the sources, applies every
+> patch and builds the ZIP. This page explains what it does.
+
 The goal of this stage: produce a flashable LineageOS 21 (Android 14) image whose
 kernel contains the T1E's own drivers.
 
@@ -43,9 +46,9 @@ The port is published here as patches and a defconfig:
 kernel/patches/0001-t1e-kernel-initial.patch   panel + touch + sensor (first pass)
 kernel/patches/t1e-kernel-all.patch.gz         full driver port
 kernel/patches/t1e-kernel-final.patch          kexec, charger, display and touch fixes
-kernel/late-changes/                           later edits, kernels #10 to #24
-platform/patches/                              ART, netd, SystemUI and sensor fixes
-kernel/config/t1e_defconfig                     KEXEC + the drivers above enabled
+kernel/patches/t1e-kernel-late.patch           later edits, up to the published build #24
+platform/patches/                              fixes to Android itself, in the order of `series`
+kernel/config/config-24                         exact configuration of build #24
 kernel/build/kb.sh                              the one-shot build helper
 ```
 

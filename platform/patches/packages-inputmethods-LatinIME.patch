@@ -1,0 +1,426 @@
+diff -ruN a/java/res/xml/kbd_turkish_q.xml b/java/res/xml/kbd_turkish_q.xml
+--- a/java/res/xml/kbd_turkish_q.xml
++++ b/java/res/xml/kbd_turkish_q.xml
+@@ -0,0 +1,26 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++/*
++**
++** Copyright 2011, The Android Open Source Project
++**
++** Licensed under the Apache License, Version 2.0 (the "License"):
++** you may not use this file except in compliance with the License.
++** You may obtain a copy of the License at
++**
++**     http://www.apache.org/licenses/LICENSE-2.0
++**
++** Unless required by applicable law or agreed to in writing, software
++** distributed under the License is distributed on an "AS IS" BASIS,
++** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++** See the License for the specific language governing permissions and
++** limitations under the License.
++*/
++-->
++
++<Keyboard
++    xmlns:latin="http://schemas.android.com/apk/res/com.android.inputmethod.latin"
++>
++    <include
++        latin:keyboardLayout="@xml/rows_turkish_q" />
++</Keyboard>
+diff -ruN a/java/res/xml/keyboard_layout_set_turkish_q.xml b/java/res/xml/keyboard_layout_set_turkish_q.xml
+--- a/java/res/xml/keyboard_layout_set_turkish_q.xml
++++ b/java/res/xml/keyboard_layout_set_turkish_q.xml
+@@ -0,0 +1,44 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++/*
++**
++** Copyright 2012, The Android Open Source Project
++**
++** Licensed under the Apache License, Version 2.0 (the "License");
++** you may not use this file except in compliance with the License.
++** You may obtain a copy of the License at
++**
++**     http://www.apache.org/licenses/LICENSE-2.0
++**
++** Unless required by applicable law or agreed to in writing, software
++** distributed under the License is distributed on an "AS IS" BASIS,
++** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++** See the License for the specific language governing permissions and
++** limitations under the License.
++*/
++-->
++
++<KeyboardLayoutSet
++    xmlns:latin="http://schemas.android.com/apk/res/com.android.inputmethod.latin">
++    <Feature
++        latin:supportedScript="latin" />
++    <Element
++        latin:elementName="alphabet"
++        latin:elementKeyboard="@xml/kbd_turkish_q"
++        latin:enableProximityCharsCorrection="true" />
++    <Element
++        latin:elementName="symbols"
++        latin:elementKeyboard="@xml/kbd_symbols" />
++    <Element
++        latin:elementName="symbolsShifted"
++        latin:elementKeyboard="@xml/kbd_symbols_shift" />
++    <Element
++        latin:elementName="phone"
++        latin:elementKeyboard="@xml/kbd_phone" />
++    <Element
++        latin:elementName="phoneSymbols"
++        latin:elementKeyboard="@xml/kbd_phone_symbols" />
++    <Element
++        latin:elementName="number"
++        latin:elementKeyboard="@xml/kbd_number" />
++</KeyboardLayoutSet>
+diff -ruN a/java/res/xml/method.xml b/java/res/xml/method.xml
+--- a/java/res/xml/method.xml
++++ b/java/res/xml/method.xml
+@@ -784,7 +784,7 @@
+             android:subtypeId="0x4a3179de"
+             android:imeSubtypeLocale="tr"
+             android:imeSubtypeMode="keyboard"
+-            android:imeSubtypeExtraValue="AsciiCapable,SupportTouchPositionCorrection,EmojiCapable"
++            android:imeSubtypeExtraValue="KeyboardLayoutSet=turkish_q,AsciiCapable,SupportTouchPositionCorrection,EmojiCapable"
+             android:isAsciiCapable="true"
+     />
+     <subtype android:icon="@drawable/ic_ime_switcher_dark"
+diff -ruN a/java/res/xml/rowkeys_turkish_q1.xml b/java/res/xml/rowkeys_turkish_q1.xml
+--- a/java/res/xml/rowkeys_turkish_q1.xml
++++ b/java/res/xml/rowkeys_turkish_q1.xml
+@@ -0,0 +1,72 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++/*
++**
++** Copyright 2011, The Android Open Source Project
++**
++** Licensed under the Apache License, Version 2.0 (the "License");
++** you may not use this file except in compliance with the License.
++** You may obtain a copy of the License at
++**
++**     http://www.apache.org/licenses/LICENSE-2.0
++**
++** Unless required by applicable law or agreed to in writing, software
++** distributed under the License is distributed on an "AS IS" BASIS,
++** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++** See the License for the specific language governing permissions and
++** limitations under the License.
++*/
++-->
++
++<merge
++    xmlns:latin="http://schemas.android.com/apk/res/com.android.inputmethod.latin"
++>
++    <Key
++        latin:keySpec="q"
++        latin:keyHintLabel="1"
++        latin:additionalMoreKeys="1" />
++    <Key
++        latin:keySpec="w"
++        latin:keyHintLabel="2"
++        latin:additionalMoreKeys="2" />
++    <Key
++        latin:keySpec="e"
++        latin:keyHintLabel="3"
++        latin:additionalMoreKeys="3"
++        latin:moreKeys="é,ə" />
++    <Key
++        latin:keySpec="r"
++        latin:keyHintLabel="4"
++        latin:additionalMoreKeys="4" />
++    <Key
++        latin:keySpec="t"
++        latin:keyHintLabel="5"
++        latin:additionalMoreKeys="5" />
++    <Key
++        latin:keySpec="y"
++        latin:keyHintLabel="6"
++        latin:additionalMoreKeys="6" />
++    <Key
++        latin:keySpec="u"
++        latin:keyHintLabel="7"
++        latin:additionalMoreKeys="7"
++        latin:moreKeys="û,ù,ú" />
++    <Key
++        latin:keySpec="ı"
++        latin:keyHintLabel="8"
++        latin:additionalMoreKeys="8"
++        latin:moreKeys="î,ï,í" />
++    <Key
++        latin:keySpec="o"
++        latin:keyHintLabel="9"
++        latin:additionalMoreKeys="9"
++        latin:moreKeys="ô,ò,ó" />
++    <Key
++        latin:keySpec="p"
++        latin:keyHintLabel="0"
++        latin:additionalMoreKeys="0" />
++    <Key
++        latin:keySpec="ğ" />
++    <Key
++        latin:keySpec="ü" />
++</merge>
+diff -ruN a/java/res/xml/rowkeys_turkish_q2.xml b/java/res/xml/rowkeys_turkish_q2.xml
+--- a/java/res/xml/rowkeys_turkish_q2.xml
++++ b/java/res/xml/rowkeys_turkish_q2.xml
+@@ -0,0 +1,71 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++/*
++**
++** Copyright 2011, The Android Open Source Project
++**
++** Licensed under the Apache License, Version 2.0 (the "License");
++** you may not use this file except in compliance with the License.
++** You may obtain a copy of the License at
++**
++**     http://www.apache.org/licenses/LICENSE-2.0
++**
++** Unless required by applicable law or agreed to in writing, software
++** distributed under the License is distributed on an "AS IS" BASIS,
++** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++** See the License for the specific language governing permissions and
++** limitations under the License.
++*/
++-->
++
++<merge
++    xmlns:latin="http://schemas.android.com/apk/res/com.android.inputmethod.latin"
++>
++    <Key
++        latin:keySpec="a"
++        latin:keyHintLabel="\@"
++        latin:additionalMoreKeys="\\@"
++        latin:moreKeys="â,ä,á" />
++    <Key
++        latin:keySpec="s"
++        latin:keyHintLabel="#"
++        latin:additionalMoreKeys="#"
++        latin:moreKeys="ß" />
++    <Key
++        latin:keySpec="d"
++        latin:keyHintLabel="$"
++        latin:additionalMoreKeys="$" />
++    <Key
++        latin:keySpec="f"
++        latin:keyHintLabel="%"
++        latin:additionalMoreKeys="%" />
++    <Key
++        latin:keySpec="g"
++        latin:keyHintLabel="&amp;"
++        latin:additionalMoreKeys="&amp;" />
++    <Key
++        latin:keySpec="h"
++        latin:keyHintLabel="_"
++        latin:additionalMoreKeys="_" />
++    <Key
++        latin:keySpec="j"
++        latin:keyHintLabel="/"
++        latin:additionalMoreKeys="/" />
++    <Key
++        latin:keySpec="k"
++        latin:keyHintLabel="-"
++        latin:additionalMoreKeys="-" />
++    <Key
++        latin:keySpec="l"
++        latin:keyHintLabel="+"
++        latin:additionalMoreKeys="+" />
++    <Key
++        latin:keySpec="ş"
++        latin:keyHintLabel="("
++        latin:additionalMoreKeys="(" />
++    <Key
++        latin:keySpec="i"
++        latin:keyHintLabel=")"
++        latin:additionalMoreKeys=")"
++        latin:moreKeys="î,ï,í" />
++</merge>
+diff -ruN a/java/res/xml/rowkeys_turkish_q3.xml b/java/res/xml/rowkeys_turkish_q3.xml
+--- a/java/res/xml/rowkeys_turkish_q3.xml
++++ b/java/res/xml/rowkeys_turkish_q3.xml
+@@ -0,0 +1,62 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++/*
++**
++** Copyright 2011, The Android Open Source Project
++**
++** Licensed under the Apache License, Version 2.0 (the "License");
++** you may not use this file except in compliance with the License.
++** You may obtain a copy of the License at
++**
++**     http://www.apache.org/licenses/LICENSE-2.0
++**
++** Unless required by applicable law or agreed to in writing, software
++** distributed under the License is distributed on an "AS IS" BASIS,
++** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++** See the License for the specific language governing permissions and
++** limitations under the License.
++*/
++-->
++
++<merge
++    xmlns:latin="http://schemas.android.com/apk/res/com.android.inputmethod.latin"
++>
++    <Key
++        latin:keySpec="z"
++        latin:keyHintLabel="*"
++        latin:additionalMoreKeys="*"
++        latin:moreKeys="ž" />
++    <Key
++        latin:keySpec="x"
++        latin:keyHintLabel="&quot;"
++        latin:additionalMoreKeys="&quot;" />
++    <Key
++        latin:keySpec="c"
++        latin:keyHintLabel="&apos;"
++        latin:additionalMoreKeys="&apos;" />
++    <Key
++        latin:keySpec="v"
++        latin:keyHintLabel=":"
++        latin:additionalMoreKeys=":" />
++    <Key
++        latin:keySpec="b"
++        latin:keyHintLabel=";"
++        latin:additionalMoreKeys=";" />
++    <Key
++        latin:keySpec="n"
++        latin:keyHintLabel="!"
++        latin:additionalMoreKeys="!"
++        latin:moreKeys="ñ" />
++    <Key
++        latin:keySpec="m"
++        latin:keyHintLabel="\?"
++        latin:additionalMoreKeys="\\?" />
++    <Key
++        latin:keySpec="ö"
++        latin:keyHintLabel="&lt;"
++        latin:additionalMoreKeys="&lt;" />
++    <Key
++        latin:keySpec="ç"
++        latin:keyHintLabel="&gt;"
++        latin:additionalMoreKeys="&gt;" />
++</merge>
+diff -ruN a/java/res/xml/rows_turkish_q.xml b/java/res/xml/rows_turkish_q.xml
+--- a/java/res/xml/rows_turkish_q.xml
++++ b/java/res/xml/rows_turkish_q.xml
+@@ -0,0 +1,53 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++/*
++**
++** Copyright 2011, The Android Open Source Project
++**
++** Licensed under the Apache License, Version 2.0 (the "License");
++** you may not use this file except in compliance with the License.
++** You may obtain a copy of the License at
++**
++**     http://www.apache.org/licenses/LICENSE-2.0
++**
++** Unless required by applicable law or agreed to in writing, software
++** distributed under the License is distributed on an "AS IS" BASIS,
++** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++** See the License for the specific language governing permissions and
++** limitations under the License.
++*/
++-->
++
++<merge
++    xmlns:latin="http://schemas.android.com/apk/res/com.android.inputmethod.latin"
++>
++    <include
++        latin:keyboardLayout="@xml/key_styles_common" />
++    <include latin:keyboardLayout="@xml/row_number_keys" />
++    <Row
++        latin:keyWidth="8.333%p"
++    >
++        <include
++            latin:keyboardLayout="@xml/rowkeys_turkish_q1" />
++    </Row>
++    <Row
++            latin:keyWidth="9.091%p"
++    >
++        <include
++            latin:keyboardLayout="@xml/rowkeys_turkish_q2" />
++    </Row>
++    <Row
++        latin:keyWidth="8.711%p"
++    >
++        <Key
++            latin:keyStyle="shiftKeyStyle"
++            latin:keyWidth="10.8%p" />
++        <include
++            latin:keyboardLayout="@xml/rowkeys_turkish_q3" />
++        <Key
++            latin:keyStyle="deleteKeyStyle"
++            latin:keyWidth="fillRight" />
++    </Row>
++    <include
++        latin:keyboardLayout="@xml/row_qwerty4" />
++</merge>
+diff -ruN a/java/res/xml-sw600dp/rows_turkish_q.xml b/java/res/xml-sw600dp/rows_turkish_q.xml
+--- a/java/res/xml-sw600dp/rows_turkish_q.xml
++++ b/java/res/xml-sw600dp/rows_turkish_q.xml
+@@ -0,0 +1,58 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++/*
++**
++** Copyright 2011, The Android Open Source Project
++**
++** Licensed under the Apache License, Version 2.0 (the "License");
++** you may not use this file except in compliance with the License.
++** You may obtain a copy of the License at
++**
++**     http://www.apache.org/licenses/LICENSE-2.0
++**
++** Unless required by applicable law or agreed to in writing, software
++** distributed under the License is distributed on an "AS IS" BASIS,
++** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++** See the License for the specific language governing permissions and
++** limitations under the License.
++*/
++-->
++
++<merge
++    xmlns:latin="http://schemas.android.com/apk/res/com.android.inputmethod.latin"
++>
++    <include
++        latin:keyboardLayout="@xml/key_styles_common" />
++    <include latin:keyboardLayout="@xml/row_number_keys" />
++    <Row
++        latin:keyWidth="7.5%p"
++    >
++        <include
++            latin:keyboardLayout="@xml/rowkeys_turkish_q1" />
++        <Key
++            latin:keyStyle="deleteKeyStyle"
++            latin:keyWidth="fillRight" />
++    </Row>
++    <Row
++        latin:keyWidth="8.182%p"
++    >
++        <include
++            latin:keyboardLayout="@xml/rowkeys_turkish_q2" />
++        <Key
++            latin:keyStyle="enterKeyStyle"
++            latin:keyWidth="fillRight" />
++    </Row>
++    <Row
++        latin:keyWidth="8.182%p"
++    >
++        <Key
++            latin:keyStyle="shiftKeyStyle"
++            latin:keyWidth="10.0%p" />
++        <include
++            latin:keyboardLayout="@xml/rowkeys_turkish_q3" />
++        <include
++            latin:keyboardLayout="@xml/keys_exclamation_question" />
++    </Row>
++    <include
++        latin:keyboardLayout="@xml/row_qwerty4" />
++</merge>

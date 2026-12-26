@@ -1,0 +1,1293 @@
+diff -ruN --no-dereference a/arch/x86/Kconfig.cpu b/arch/x86/Kconfig.cpu
+--- a/arch/x86/Kconfig.cpu
++++ b/arch/x86/Kconfig.cpu
+@@ -340,7 +340,7 @@
+ 
+ config X86_INTEL_USERCOPY
+ 	def_bool y
+-	depends on MPENTIUM4 || MPENTIUMM || MPENTIUMIII || MPENTIUMII || M586MMX || X86_GENERIC || MK8 || MK7 || MEFFICEON || MCORE2
++	depends on MPENTIUM4 || MPENTIUMM || MPENTIUMIII || MPENTIUMII || M586MMX || X86_GENERIC || MK8 || MK7 || MEFFICEON || MCORE2 || MATOM
+ 
+ config X86_USE_PPRO_CHECKSUM
+ 	def_bool y
+diff -ruN --no-dereference a/arch/x86/include/asm/bcm_bt_lpm.h b/arch/x86/include/asm/bcm_bt_lpm.h
+--- a/arch/x86/include/asm/bcm_bt_lpm.h
++++ b/arch/x86/include/asm/bcm_bt_lpm.h
+@@ -23,6 +23,9 @@
+ 	int gpio_reg_on;	/* GPIO regular on pin of BT/FM */
+ #else
+ 	int gpio_enable;	/* GPIO enable/disable BT/FM */
++#ifdef CONFIG_CASPER_T1E
++	int gpio_reg_on;	/* BCM4330 BT regulator, GPIO 110 */
++#endif
+ #endif
+ 	int port;		/* UART port to use with BT/FM */
+ };
+diff -ruN --no-dereference a/arch/x86/mm/pgtable_32.c b/arch/x86/mm/pgtable_32.c
+--- a/arch/x86/mm/pgtable_32.c
++++ b/arch/x86/mm/pgtable_32.c
+@@ -109,6 +109,11 @@
+ 
+ 	/* Add VMALLOC_OFFSET to the parsed value due to vm area guard hole*/
+ 	__VMALLOC_RESERVE = memparse(arg, &arg) + VMALLOC_OFFSET;
++	/*
++	 * T1E: the boot chain passes vmalloc=172M, but binder maps about 2 MB per
++	 * app process here and Android 14 runs out of it with a few apps open.
++	 */
++	__VMALLOC_RESERVE = max_t(unsigned long, __VMALLOC_RESERVE, 400UL << 20);
+ 	return 0;
+ }
+ early_param("vmalloc", parse_vmalloc);
+diff -ruN --no-dereference a/arch/x86/platform/intel-mid/device_libs/platform_btlpm.c b/arch/x86/platform/intel-mid/device_libs/platform_btlpm.c
+--- a/arch/x86/platform/intel-mid/device_libs/platform_btlpm.c
++++ b/arch/x86/platform/intel-mid/device_libs/platform_btlpm.c
+@@ -38,6 +38,9 @@
+ 	.gpio_reg_on = -EINVAL,
+ #else
+ 	.gpio_enable = -EINVAL,
++#ifdef CONFIG_CASPER_T1E
++	.gpio_reg_on = -EINVAL,
++#endif
+ #endif
+ 	.port = UART_PORT_NO,
+ };
+@@ -75,6 +78,13 @@
+ 		pr_err("%s: gpio %s not found\n", __func__, BT_GPIO_ENABLE);
+ 		return -ENODEV;
+ 	}
++#ifdef CONFIG_CASPER_T1E
++	bcm_bt_lpm_pdata.gpio_reg_on = get_gpio_by_name("bt_reg_on");
++	if (!gpio_is_valid(bcm_bt_lpm_pdata.gpio_reg_on)) {
++		pr_err("%s: gpio %s not found\n", __func__, "bt_reg_on");
++		return -ENODEV;
++	}
++#endif
+ #endif
+ 
+ #ifdef LPM_ON
+diff -ruN --no-dereference a/arch/x86/platform/intel-mid/device_libs/platform_camera_css15.c b/arch/x86/platform/intel-mid/device_libs/platform_camera_css15.c
+--- a/arch/x86/platform/intel-mid/device_libs/platform_camera_css15.c
++++ b/arch/x86/platform/intel-mid/device_libs/platform_camera_css15.c
+@@ -40,6 +40,10 @@
+  *       set this info in the platform data of each sensor
+  */
+ const struct intel_v4l2_subdev_id v4l2_ids[] = {
++#ifdef CONFIG_CASPER_T1E
++	{"ov5645", SOC_CAMERA, ATOMISP_CAMERA_PORT_PRIMARY},	/* back */
++	{"ov2675", SOC_CAMERA, ATOMISP_CAMERA_PORT_SECONDARY},	/* front */
++#endif
+ #if 0		// leong++
+ 	{"mt9e013", RAW_CAMERA, ATOMISP_CAMERA_PORT_PRIMARY},
+ 	{"ov8830", RAW_CAMERA, ATOMISP_CAMERA_PORT_PRIMARY},
+@@ -380,7 +384,7 @@
+  * driver.
+  * Here we unregister the devices registered by ACPI
+  */
+-static void atomisp_unregister_acpi_devices(struct atomisp_platform_data *pdata)
++static void __maybe_unused atomisp_unregister_acpi_devices(struct atomisp_platform_data *pdata)
+ {
+ 	const char *subdev_name[] = {
+ #if 0
+@@ -446,7 +450,7 @@
+ const struct atomisp_platform_data *atomisp_get_platform_data(void)
+ {
+ 	if (atomisp_platform_data) {
+-#ifdef CONFIG_ACPI
++#if defined(CONFIG_ACPI) && !defined(CONFIG_CASPER_T1E)
+ 		atomisp_unregister_acpi_devices(atomisp_platform_data);
+ #endif
+ 		atomisp_platform_data->spid = &spid;
+diff -ruN --no-dereference a/arch/x86/platform/intel-mid/device_libs/platform_clv_regulator.c b/arch/x86/platform/intel-mid/device_libs/platform_clv_regulator.c
+--- a/arch/x86/platform/intel-mid/device_libs/platform_clv_regulator.c
++++ b/arch/x86/platform/intel-mid/device_libs/platform_clv_regulator.c
+@@ -44,6 +44,11 @@
+ 	REGULATOR_SUPPLY("vprog1", "4-0024"), /* hm2056 */	//	leong
+ 	REGULATOR_SUPPLY("vprog1", "4-0010"), /* imx219 */	//	leong
+ 	REGULATOR_SUPPLY("vprog1", "4-0037"), // mn34130 		//	leong++
++#ifdef CONFIG_CASPER_T1E
++	/* dev_name() prints lower-case hex, so "4-003C" never matches */
++	REGULATOR_SUPPLY("vprog1", "4-003c"), /* ov5645 */
++	REGULATOR_SUPPLY("vprog1", "4-0030"), /* ov2675 */
++#endif
+ 
+ 	/*
+ 	 * Begin Scaleht / VV board consumers
+diff -ruN --no-dereference a/drivers/android/binder.c b/drivers/android/binder.c
+--- a/drivers/android/binder.c
++++ b/drivers/android/binder.c
+@@ -269,6 +269,7 @@
+ 	unsigned pending_weak_ref:1;
+ 	unsigned has_async_transaction:1;
+ 	unsigned accept_fds:1;
++	unsigned txn_security_ctx:1;
+ 	unsigned min_priority:8;
+ 	struct list_head async_todo;
+ };
+@@ -381,6 +382,7 @@
+ };
+ 
+ struct binder_transaction {
++	binder_uintptr_t security_ctx;
+ 	int debug_id;
+ 	struct binder_work work;
+ 	struct binder_thread *from;
+@@ -1661,6 +1663,7 @@
+ 
+ 		node->min_priority = fp->flags & FLAT_BINDER_FLAG_PRIORITY_MASK;
+ 		node->accept_fds = !!(fp->flags & FLAT_BINDER_FLAG_ACCEPTS_FDS);
++		node->txn_security_ctx = !!(fp->flags & FLAT_BINDER_FLAG_TXN_SECURITY_CTX);
+ 	}
+ 	if (fp->cookie != node->cookie) {
+ 		binder_user_error("%d:%d sending u%016llx node %d, cookie mismatch %016llx != %016llx\n",
+@@ -1930,6 +1933,9 @@
+ 	uint32_t return_error;
+ 	struct binder_buffer_object *last_fixup_obj = NULL;
+ 	binder_size_t last_fixup_min_off = 0;
++	char *secctx = NULL;
++	u32 secctx_len = 0;
++	size_t secctx_space = 0;
+ 	struct binder_context *context = proc->context;
+ 
+ 	e = binder_transaction_log_add(&binder_transaction_log);
+@@ -2088,8 +2094,30 @@
+ 
+ 	trace_binder_transaction(reply, t, target_node);
+ 
++	/* Derive the sender label from the LSM, never from the parcel. */
++	if (target_node && target_node->txn_security_ctx) {
++		u32 sid;
++
++		security_task_getsecid(current, &sid);
++		preempt_enable_no_resched();
++		ret = security_secid_to_secctx(sid, &secctx, &secctx_len);
++		preempt_disable();
++		if (ret || !secctx || !secctx_len || secctx_len > PAGE_SIZE ||
++		    secctx[secctx_len - 1] != '\0') {
++			return_error = BR_FAILED_REPLY;
++			goto err_binder_alloc_buf_failed;
++		}
++		secctx_space = ALIGN(secctx_len, 8);
++	}
++	if (tr->data_size > target_proc->buffer_size ||
++	    tr->offsets_size > target_proc->buffer_size ||
++	    extra_buffers_size > target_proc->buffer_size ||
++	    extra_buffers_size > SIZE_MAX - secctx_space) {
++		return_error = BR_FAILED_REPLY;
++		goto err_binder_alloc_buf_failed;
++	}
+ 	t->buffer = binder_alloc_buf(target_proc, tr->data_size,
+-		tr->offsets_size, extra_buffers_size,
++		tr->offsets_size, extra_buffers_size + secctx_space,
+ 		!reply && (t->flags & TF_ONE_WAY));
+ 	if (t->buffer == NULL) {
+ 		return_error = BR_FAILED_REPLY;
+@@ -2137,6 +2165,15 @@
+ 	off_end = (void *)off_start + tr->offsets_size;
+ 	sg_bufp = (u8 *)(PTR_ALIGN(off_end, sizeof(void *)));
+ 	sg_buf_end = sg_bufp + extra_buffers_size;
++	/* The label follows the SG payload and is excluded from its bounds. */
++	if (secctx) {
++		memset(sg_buf_end, 0, secctx_space);
++		memcpy(sg_buf_end, secctx, secctx_len);
++		t->security_ctx = (binder_uintptr_t)((uintptr_t)sg_buf_end +
++					 target_proc->user_buffer_offset);
++		security_release_secctx(secctx, secctx_len);
++		secctx = NULL;
++	}
+ 	off_min = 0;
+ 	for (; offp < off_end; offp++) {
+ 		struct binder_object_header *hdr;
+@@ -2307,6 +2344,8 @@
+ 	t->buffer->transaction = NULL;
+ 	binder_free_buf(target_proc, t->buffer);
+ err_binder_alloc_buf_failed:
++	if (secctx)
++		security_release_secctx(secctx, secctx_len);
+ 	kfree(tcomplete);
+ 	binder_stats_deleted(BINDER_STAT_TRANSACTION_COMPLETE);
+ err_alloc_tcomplete_failed:
+@@ -2837,7 +2876,7 @@
+ 
+ 	while (1) {
+ 		uint32_t cmd;
+-		struct binder_transaction_data tr;
++		struct binder_transaction_data_secctx out = { };
+ 		struct binder_work *w;
+ 		struct binder_transaction *t = NULL;
+ 
+@@ -2855,7 +2894,7 @@
+ 			break;
+ 		}
+ 
+-		if (end - ptr < sizeof(tr) + 4)
++		if (end - ptr < sizeof(out) + 4)
+ 			break;
+ 
+ 		switch (w->type) {
+@@ -2991,8 +3030,8 @@
+ 		if (t->buffer->target_node) {
+ 			struct binder_node *target_node = t->buffer->target_node;
+ 
+-			tr.target.ptr = target_node->ptr;
+-			tr.cookie =  target_node->cookie;
++			out.transaction_data.target.ptr = target_node->ptr;
++			out.transaction_data.cookie =  target_node->cookie;
+ 			t->saved_priority = task_nice(current);
+ 			if (t->priority < target_node->min_priority &&
+ 			    !(t->flags & TF_ONE_WAY))
+@@ -3000,56 +3039,57 @@
+ 			else if (!(t->flags & TF_ONE_WAY) ||
+ 				 t->saved_priority > target_node->min_priority)
+ 				binder_set_nice(target_node->min_priority);
+-			cmd = BR_TRANSACTION;
++			out.secctx = t->security_ctx;
++			cmd = out.secctx ? BR_TRANSACTION_SEC_CTX : BR_TRANSACTION;
+ 		} else {
+-			tr.target.ptr = 0;
+-			tr.cookie = 0;
++			out.transaction_data.target.ptr = 0;
++			out.transaction_data.cookie = 0;
+ 			cmd = BR_REPLY;
+ 		}
+-		tr.code = t->code;
+-		tr.flags = t->flags;
+-		tr.sender_euid = from_kuid(current_user_ns(), t->sender_euid);
++		out.transaction_data.code = t->code;
++		out.transaction_data.flags = t->flags;
++		out.transaction_data.sender_euid = from_kuid(current_user_ns(), t->sender_euid);
+ 
+ 		if (t->from) {
+ 			struct task_struct *sender = t->from->proc->tsk;
+ 
+-			tr.sender_pid = task_tgid_nr_ns(sender,
++			out.transaction_data.sender_pid = task_tgid_nr_ns(sender,
+ 							task_active_pid_ns(current));
+ 		} else {
+-			tr.sender_pid = 0;
++			out.transaction_data.sender_pid = 0;
+ 		}
+ 
+-		tr.data_size = t->buffer->data_size;
+-		tr.offsets_size = t->buffer->offsets_size;
+-		tr.data.ptr.buffer = (binder_uintptr_t)(
++		out.transaction_data.data_size = t->buffer->data_size;
++		out.transaction_data.offsets_size = t->buffer->offsets_size;
++		out.transaction_data.data.ptr.buffer = (binder_uintptr_t)(
+ 					(uintptr_t)t->buffer->data +
+ 					proc->user_buffer_offset);
+-		tr.data.ptr.offsets = tr.data.ptr.buffer +
++		out.transaction_data.data.ptr.offsets = out.transaction_data.data.ptr.buffer +
+ 					ALIGN(t->buffer->data_size,
+ 					    sizeof(void *));
+ 
+ 		if (put_user_preempt_disabled(cmd, (uint32_t __user *)ptr))
+ 			return -EFAULT;
+ 		ptr += sizeof(uint32_t);
+-		if (copy_to_user_preempt_disabled(ptr, &tr, sizeof(tr)))
++		if (copy_to_user_preempt_disabled(ptr, &out, _IOC_SIZE(cmd)))
+ 			return -EFAULT;
+-		ptr += sizeof(tr);
++		ptr += _IOC_SIZE(cmd);
+ 
+ 		trace_binder_transaction_received(t);
+ 		binder_stat_br(proc, thread, cmd);
+ 		binder_debug(BINDER_DEBUG_TRANSACTION,
+ 			     "%d:%d %s %d %d:%d, cmd %d size %zd-%zd ptr %016llx-%016llx\n",
+ 			     proc->pid, thread->pid,
+-			     (cmd == BR_TRANSACTION) ? "BR_TRANSACTION" :
++			     (cmd != BR_REPLY) ? "BR_TRANSACTION" :
+ 			     "BR_REPLY",
+ 			     t->debug_id, t->from ? t->from->proc->pid : 0,
+ 			     t->from ? t->from->pid : 0, cmd,
+ 			     t->buffer->data_size, t->buffer->offsets_size,
+-			     (u64)tr.data.ptr.buffer, (u64)tr.data.ptr.offsets);
++			     (u64)out.transaction_data.data.ptr.buffer, (u64)out.transaction_data.data.ptr.offsets);
+ 
+ 		list_del(&t->work.entry);
+ 		t->buffer->allow_user_free = 1;
+-		if (cmd == BR_TRANSACTION && !(t->flags & TF_ONE_WAY)) {
++		if (cmd != BR_REPLY && !(t->flags & TF_ONE_WAY)) {
+ 			t->to_parent = thread->transaction_stack;
+ 			t->to_thread = thread;
+ 			thread->transaction_stack = t;
+diff -ruN --no-dereference a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/atomisp_ioctl.c b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/atomisp_ioctl.c
+--- a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/atomisp_ioctl.c
++++ b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/atomisp_ioctl.c
+@@ -1266,7 +1266,7 @@
+ 		}
+ 
+ 		attributes.pgnr = pgnr;
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 		attributes.type = buf->type == V4L2_BUF_TYPE_VIDEO_CAPTURE_ION
+ 					? HRT_USR_ION : HRT_USR_PTR;
+ #else
+diff -ruN --no-dereference a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/hmm/hmm_bo.c b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/hmm/hmm_bo.c
+--- a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/hmm/hmm_bo.c
++++ b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/hmm/hmm_bo.c
+@@ -49,7 +49,7 @@
+ #include "hmm/hmm_bo_dev.h"
+ #include "hmm/hmm_common.h"
+ 
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ #include <linux/ion.h>
+ #include <linux/scatterlist.h>
+ #endif
+@@ -631,7 +631,7 @@
+ 	return __get_pfnmap_pages(tsk, mm, start, nr_pages, flags, pages, vmas);
+ }
+ 
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ static int alloc_ion_pages(struct hmm_buffer_object *bo,
+ 			     unsigned int shared_fd)
+ {
+@@ -773,7 +773,7 @@
+ 
+ 	return -ENOMEM;
+ }
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ static void free_ion_pages(struct hmm_buffer_object *bo)
+ {
+ 	atomisp_kernel_free(bo->page_obj);
+@@ -828,7 +828,7 @@
+ 				cached, &dynamic_pool, &reserved_pool);
+ 	else if (type == HMM_BO_USER)
+ 		ret = alloc_user_pages(bo, userptr, cached);
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	else if (type == HMM_BO_ION)
+ 		/*
+ 		 * TODO:
+@@ -881,7 +881,7 @@
+ 		free_private_pages(bo, &dynamic_pool, &reserved_pool);
+ 	else if (bo->type == HMM_BO_USER)
+ 		free_user_pages(bo);
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	else if (bo->type == HMM_BO_ION)
+ 		free_ion_pages(bo);
+ #endif
+diff -ruN --no-dereference a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/hmm/hmm_bo_dev.c b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/hmm/hmm_bo_dev.c
+--- a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/hmm/hmm_bo_dev.c
++++ b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/hmm/hmm_bo_dev.c
+@@ -31,7 +31,7 @@
+ #include <linux/list.h>
+ #include <linux/errno.h>
+ 
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ #include <linux/ion.h>
+ #endif
+ 
+@@ -69,7 +69,7 @@
+ 	INIT_LIST_HEAD(&bdev->active_bo_list);
+ 
+ 	spin_lock_init(&bdev->list_lock);
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	/*
+ 	 * TODO:
+ 	 * The ion_dev should be defined by ION driver. But ION driver does
+@@ -121,7 +121,7 @@
+ 
+ 	isp_mmu_exit(&bdev->mmu);
+ 	hmm_vm_clean(&bdev->vaddr_space);
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	if (bdev->iclient != NULL)
+ 		ion_client_destroy(bdev->iclient);
+ #endif
+diff -ruN --no-dereference a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/hrt/hive_isp_css_mm_hrt.c b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/hrt/hive_isp_css_mm_hrt.c
+--- a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/hrt/hive_isp_css_mm_hrt.c
++++ b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/hrt/hive_isp_css_mm_hrt.c
+@@ -91,7 +91,7 @@
+ {
+ 	if (!init_done)
+ 		hrt_isp_css_mm_init();
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	if (type == HRT_USR_ION)
+ 		return hmm_alloc(bytes, HMM_BO_ION, 0,
+ 					 userptr, cached);
+diff -ruN --no-dereference a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/hrt/hive_isp_css_mm_hrt.h b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/hrt/hive_isp_css_mm_hrt.h
+--- a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/hrt/hive_isp_css_mm_hrt.h
++++ b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/hrt/hive_isp_css_mm_hrt.h
+@@ -35,7 +35,7 @@
+ 
+ enum hrt_userptr_type {
+ 	HRT_USR_PTR = 0,
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	HRT_USR_ION,
+ #endif
+ };
+diff -ruN --no-dereference a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/include/hmm/hmm_bo.h b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/include/hmm/hmm_bo.h
+--- a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/include/hmm/hmm_bo.h
++++ b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/include/hmm/hmm_bo.h
+@@ -78,7 +78,7 @@
+ 	HMM_BO_PRIVATE,
+ 	HMM_BO_SHARE,
+ 	HMM_BO_USER,
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	HMM_BO_ION,
+ #endif
+ };
+@@ -117,7 +117,7 @@
+ 	int			from_highmem;
+ 	int			mmap_count;
+ 	struct hmm_vm_node	*vm_node;
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	struct ion_handle	*ihandle;
+ #endif
+ 	int			status;
+diff -ruN --no-dereference a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/include/hmm/hmm_bo_dev.h b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/include/hmm/hmm_bo_dev.h
+--- a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/include/hmm/hmm_bo_dev.h
++++ b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver/include/hmm/hmm_bo_dev.h
+@@ -61,7 +61,7 @@
+ 
+ 	/* list lock is used to protect both of the buffer object lists */
+ 	struct spinlock		list_lock;
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	struct ion_client	*iclient;
+ #endif
+ 	int			flag;
+diff -ruN --no-dereference a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/atomisp_ioctl.c b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/atomisp_ioctl.c
+--- a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/atomisp_ioctl.c
++++ b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/atomisp_ioctl.c
+@@ -1130,7 +1130,7 @@
+ 		}
+ 
+ 		attributes.pgnr = pgnr;
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 		attributes.type = buf->type == V4L2_BUF_TYPE_VIDEO_CAPTURE_ION
+ 					? HRT_USR_ION : HRT_USR_PTR;
+ #else
+diff -ruN --no-dereference a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/hmm/hmm_bo.c b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/hmm/hmm_bo.c
+--- a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/hmm/hmm_bo.c
++++ b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/hmm/hmm_bo.c
+@@ -49,7 +49,7 @@
+ #include "hmm/hmm_bo_dev.h"
+ #include "hmm/hmm_common.h"
+ 
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ #include <linux/ion.h>
+ #include <linux/scatterlist.h>
+ #endif
+@@ -624,7 +624,7 @@
+ 	return __get_pfnmap_pages(tsk, mm, start, nr_pages, flags, pages, vmas);
+ }
+ 
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ static int alloc_ion_pages(struct hmm_buffer_object *bo,
+ 			     unsigned int shared_fd)
+ {
+@@ -767,7 +767,7 @@
+ 
+ 	return -ENOMEM;
+ }
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ static void free_ion_pages(struct hmm_buffer_object *bo)
+ {
+ 	atomisp_kernel_free(bo->page_obj);
+@@ -822,7 +822,7 @@
+ 				cached, &dynamic_pool, &reserved_pool);
+ 	else if (type == HMM_BO_USER)
+ 		ret = alloc_user_pages(bo, userptr, cached);
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	else if (type == HMM_BO_ION)
+ 		/*
+ 		 * TODO:
+@@ -875,7 +875,7 @@
+ 		free_private_pages(bo, &dynamic_pool, &reserved_pool);
+ 	else if (bo->type == HMM_BO_USER)
+ 		free_user_pages(bo);
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	else if (bo->type == HMM_BO_ION)
+ 		free_ion_pages(bo);
+ #endif
+diff -ruN --no-dereference a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/hmm/hmm_bo_dev.c b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/hmm/hmm_bo_dev.c
+--- a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/hmm/hmm_bo_dev.c
++++ b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/hmm/hmm_bo_dev.c
+@@ -31,7 +31,7 @@
+ #include <linux/list.h>
+ #include <linux/errno.h>
+ 
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ #include <linux/ion.h>
+ #endif
+ 
+@@ -69,7 +69,7 @@
+ 	INIT_LIST_HEAD(&bdev->active_bo_list);
+ 
+ 	spin_lock_init(&bdev->list_lock);
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	/*
+ 	 * TODO:
+ 	 * The ion_dev should be defined by ION driver. But ION driver does
+@@ -121,7 +121,7 @@
+ 
+ 	isp_mmu_exit(&bdev->mmu);
+ 	hmm_vm_clean(&bdev->vaddr_space);
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	if (bdev->iclient != NULL)
+ 		ion_client_destroy(bdev->iclient);
+ #endif
+diff -ruN --no-dereference a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/hrt/hive_isp_css_mm_hrt.c b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/hrt/hive_isp_css_mm_hrt.c
+--- a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/hrt/hive_isp_css_mm_hrt.c
++++ b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/hrt/hive_isp_css_mm_hrt.c
+@@ -91,7 +91,7 @@
+ {
+ 	if (!init_done)
+ 		hrt_isp_css_mm_init();
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	if (type == HRT_USR_ION)
+ 		return hmm_alloc(bytes, HMM_BO_ION, 0,
+ 					 userptr, cached);
+diff -ruN --no-dereference a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/hrt/hive_isp_css_mm_hrt.h b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/hrt/hive_isp_css_mm_hrt.h
+--- a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/hrt/hive_isp_css_mm_hrt.h
++++ b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/hrt/hive_isp_css_mm_hrt.h
+@@ -35,7 +35,7 @@
+ 
+ enum hrt_userptr_type {
+ 	HRT_USR_PTR = 0,
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	HRT_USR_ION,
+ #endif
+ };
+diff -ruN --no-dereference a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/include/hmm/hmm_bo.h b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/include/hmm/hmm_bo.h
+--- a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/include/hmm/hmm_bo.h
++++ b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/include/hmm/hmm_bo.h
+@@ -78,7 +78,7 @@
+ 	HMM_BO_PRIVATE,
+ 	HMM_BO_SHARE,
+ 	HMM_BO_USER,
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	HMM_BO_ION,
+ #endif
+ };
+@@ -116,7 +116,7 @@
+ 	int			from_highmem;
+ 	int			mmap_count;
+ 	struct hmm_vm_node	*vm_node;
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	struct ion_handle	*ihandle;
+ #endif
+ 	int			status;
+diff -ruN --no-dereference a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/include/hmm/hmm_bo_dev.h b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/include/hmm/hmm_bo_dev.h
+--- a/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/include/hmm/hmm_bo_dev.h
++++ b/drivers/external_drivers/camera/drivers/media/pci/atomisp2/atomisp_driver_css15/include/hmm/hmm_bo_dev.h
+@@ -62,7 +62,7 @@
+ 
+ 	/* list lock is used to protect both of the buffer object lists */
+ 	struct spinlock		list_lock;
+-#ifdef CONFIG_ION
++#ifdef CONFIG_ATOMISP_ION
+ 	struct ion_client	*iclient;
+ #endif
+ 	int			flag;
+diff -ruN --no-dereference a/drivers/external_drivers/drivers/hsu/mfd_core.c b/drivers/external_drivers/drivers/hsu/mfd_core.c
+--- a/drivers/external_drivers/drivers/hsu/mfd_core.c
++++ b/drivers/external_drivers/drivers/hsu/mfd_core.c
+@@ -1932,7 +1932,9 @@
+ 			goto busy;
+ 	}
+ 
+-	if (up->use_dma) {
++	/* The rx buffer is mapped only while the port is open: a closed port
++	 * would compare a stale DMA pointer with 0 and stay busy for ever. */
++	if (up->use_dma && test_bit(flag_startup, &up->flags)) {
+ 		if (up->hw_type == hsu_intel) {
+ 			if (chan_readl(up->rxc, HSU_CH_D0SAR) >
+ 					up->rxbuf.dma_addr)
+@@ -2016,6 +2018,12 @@
+ 	spin_unlock_irqrestore(&up->port.lock, flags);
+ 	serial_sched_sync(up);
+ busy:
++	if (printk_ratelimit())
++		dev_info(up->dev, "suspend busy: FOR %x rx dma +%d\n",
++			serial_in(up, UART_FOR),
++			(up->use_dma && up->hw_type == hsu_intel) ?
++			(int)(chan_readl(up->rxc, HSU_CH_D0SAR) -
++				up->rxbuf.dma_addr) : -1);
+ 	pm_schedule_suspend(up->dev, cfg->idle);
+ 	trace_hsu_func_end(up->index, __func__, "busy");
+ 	return -EBUSY;
+diff -ruN --no-dereference a/drivers/external_drivers/drivers/hsu/mfd_dma.c b/drivers/external_drivers/drivers/hsu/mfd_dma.c
+--- a/drivers/external_drivers/drivers/hsu/mfd_dma.c
++++ b/drivers/external_drivers/drivers/hsu/mfd_dma.c
+@@ -730,7 +730,8 @@
+ 		return -1;
+ 	}
+ 
+-	if (chan_readl(chan, HSU_CH_D0SAR) - up->rxbuf.dma_addr) {
++	if (test_bit(flag_startup, &up->flags) &&
++	    chan_readl(chan, HSU_CH_D0SAR) - up->rxbuf.dma_addr) {
+ 		dev_err(up->dev, "ignore suspend for dma pointer\n");
+ 		return -1;
+ 	}
+diff -ruN --no-dereference a/drivers/external_drivers/drivers/misc/bcm-lpm/bcm_bt_lpm.c b/drivers/external_drivers/drivers/misc/bcm-lpm/bcm_bt_lpm.c
+--- a/drivers/external_drivers/drivers/misc/bcm-lpm/bcm_bt_lpm.c
++++ b/drivers/external_drivers/drivers/misc/bcm-lpm/bcm_bt_lpm.c
+@@ -70,6 +70,9 @@
+         unsigned int gpio_reset;
+ #else
+ 	unsigned int gpio_enable_bt;
++#ifdef CONFIG_CASPER_T1E
++	unsigned int gpio_reg_on;
++#endif
+ #endif
+ #ifdef LPM_ON
+ 	int wake;
+@@ -190,6 +193,11 @@
+ 		gpio_set_value(bt_lpm.gpio_reset, 1);
+ #else
+ 		gpio_set_value(bt_lpm.gpio_enable_bt, 1);
++#ifdef CONFIG_CASPER_T1E
++		/* same order and delays as the stock module */
++		usleep_range(10, 50);
++		gpio_set_value(bt_lpm.gpio_reg_on, 1);
++#endif
+ #endif
+ 		pr_debug("%s: turn BT on\n", __func__);
+ 	} else {
+@@ -198,6 +206,10 @@
+ 		gpio_set_value(bt_lpm.gpio_reset, 0);
+ #else
+ 		gpio_set_value(bt_lpm.gpio_enable_bt, 0);
++#ifdef CONFIG_CASPER_T1E
++		usleep_range(10, 50);
++		gpio_set_value(bt_lpm.gpio_reg_on, 0);
++#endif
+ #endif
+ #ifndef CONFIG_CASPER_T1E
+ 		config_pin_flis(142, PULL, DOWN_20K);
+@@ -422,6 +434,9 @@
+ #endif
+ #ifndef CONFIG_PF450CL
+ 	bt_lpm.gpio_enable_bt = pdata->gpio_enable;
++#ifdef CONFIG_CASPER_T1E
++	bt_lpm.gpio_reg_on = pdata->gpio_reg_on;
++#endif
+ #endif
+ #ifdef CONFIG_PF450CL
+ 	bt_lpm.gpio_reg_on = pdata->gpio_reg_on;
+@@ -507,6 +522,16 @@
+ 					__func__, bt_lpm.gpio_enable_bt);
+ 		goto err_gpio_enable_dir;
+ 	}
++#ifdef CONFIG_CASPER_T1E
++	/* needs CONFIG_A1026=n: that driver takes GPIO 110 as audience-reset */
++	ret = devm_gpio_request_one(&pdev->dev, bt_lpm.gpio_reg_on,
++					GPIOF_OUT_INIT_LOW, "bt_reg_on");
++	if (ret < 0) {
++		pr_err("%s: Unable to request gpio %d\n", __func__,
++							bt_lpm.gpio_reg_on);
++		goto err_gpio_enable_dir;
++	}
++#endif
+ #endif
+ 
+ #ifdef LPM_ON
+@@ -623,22 +648,15 @@
+ #ifdef LPM_ON
+ int bcm43xx_bluetooth_suspend(struct platform_device *pdev, pm_message_t state)
+ {
+-	int host_wake;
+-
+ 	pr_debug("%s\n", __func__);
+ 
+-	if (!bt_enabled)
+-		return 0;
+-
+-	disable_irq(bt_lpm.int_host_wake);
+-	host_wake = gpio_get_value(bt_lpm.gpio_host_wake);
+-	if (host_wake) {
+-		enable_irq(bt_lpm.int_host_wake);
+-		pr_err("%s suspend error, gpio %d set\n", __func__,
+-							bt_lpm.gpio_host_wake);
+-		return -EBUSY;
+-	}
+-
++	/*
++	 * The chip runs with its sleep mode off (LPM_SLEEP_MODE = FALSE), so the
++	 * host wake line idles high and says nothing about pending data. The
++	 * UART driver refuses suspend by itself while data is in flight.
++	 */
++	if (bt_enabled)
++		disable_irq(bt_lpm.int_host_wake);
+ 	return 0;
+ }
+ 
+diff -ruN --no-dereference a/drivers/external_drivers/intel_media/bld/clovertrail/pvrdefs.mk b/drivers/external_drivers/intel_media/bld/clovertrail/pvrdefs.mk
+--- a/drivers/external_drivers/intel_media/bld/clovertrail/pvrdefs.mk
++++ b/drivers/external_drivers/intel_media/bld/clovertrail/pvrdefs.mk
+@@ -128,6 +128,7 @@
+ 		-DPVRSRV_NEED_PVR_ASSERT \
+ 		-DPVR_ANDROID_NATIVE_WINDOW_HAS_SYNC \
+ 		-DPVR_LINUX_MEM_AREA_POOL_ALLOW_SHRINK \
++		-DPVR_LINUX_MEM_AREA_POOL_MAX_PAGES=4096 \
+ 		-DPVRSRV_DUMP_MK_TRACE=1 \
+ 		-DSUPPORT_PVRSRV_DEVICE_CLASS \
+ 		-DPVRSRV_USSE_EDM_STATUS_DEBUG=1 \
+diff -ruN --no-dereference a/drivers/external_drivers/intel_media/common/psb_drv.c b/drivers/external_drivers/intel_media/common/psb_drv.c
+--- a/drivers/external_drivers/intel_media/common/psb_drv.c
++++ b/drivers/external_drivers/intel_media/common/psb_drv.c
+@@ -2005,7 +2005,8 @@
+ 
+ 		INIT_WORK(&dev_priv->vsync_event_work, mdfld_vsync_event_work);
+ 
+-		vsync_wq = alloc_workqueue("vsyncworkq", WQ_UNBOUND, 1);
++		vsync_wq = alloc_workqueue("vsyncworkq",
++				WQ_UNBOUND | WQ_HIGHPRI, 1);
+ 		if (unlikely(!vsync_wq)) {
+ 			pr_err(": unable to create Vsync workqueue\n");
+ 			destroy_workqueue(te_wq);
+@@ -3596,8 +3597,21 @@
+ 							pipe);
+ 			}
+ 
+-			getrawmonotonic(&now);
+-			nsecs = timespec_to_ns(&now);
++			/*
++			 * Report when the vblank happened, not when this
++			 * thread got the CPU, and on the clock that
++			 * SurfaceFlinger uses.
++			 */
++			nsecs = 0;
++			if (vsync_enable && ret > 0) {
++				spin_lock_irqsave(&dev_priv->irqmask_lock,
++						irq_flags);
++				nsecs = dev_priv->vblank_mono_ns[pipe];
++				spin_unlock_irqrestore(&dev_priv->irqmask_lock,
++						irq_flags);
++			}
++			if (!nsecs)
++				nsecs = ktime_to_ns(ktime_get());
+ 
+ 			arg->vsync.timestamp = (uint64_t)nsecs;
+ 
+diff -ruN --no-dereference a/drivers/external_drivers/intel_media/common/psb_drv.h b/drivers/external_drivers/intel_media/common/psb_drv.h
+--- a/drivers/external_drivers/intel_media/common/psb_drv.h
++++ b/drivers/external_drivers/intel_media/common/psb_drv.h
+@@ -1038,6 +1038,8 @@
+ 	/* indicate which source sets ied_enabled flag */
+ 	struct file *ied_context;
+ 	unsigned long long vsync_te_irq_ts[PSB_NUM_PIPE];
++	/* CLOCK_MONOTONIC time of the last vblank IRQ; under irqmask_lock */
++	s64 vblank_mono_ns[PSB_NUM_PIPE];
+ 	unsigned long long vsync_te_worker_ts[PSB_NUM_PIPE];
+ 	unsigned long long vsync_te_trouble_ts;
+ 	bool  vsync_te_working[PSB_NUM_PIPE];
+diff -ruN --no-dereference a/drivers/external_drivers/intel_media/common/psb_irq.c b/drivers/external_drivers/intel_media/common/psb_irq.c
+--- a/drivers/external_drivers/intel_media/common/psb_irq.c
++++ b/drivers/external_drivers/intel_media/common/psb_irq.c
+@@ -565,7 +565,12 @@
+ 		dev_priv->vsync_te_irq_ts[pipe] = cpu_clock(0);
+ 		dev_priv->vsync_te_working[pipe] = true;
+ 		dev_priv->vsync_pipe = pipe;
++		spin_lock_irqsave(&dev_priv->irqmask_lock, irq_flags);
++		dev_priv->vblank_mono_ns[pipe] = ktime_to_ns(ktime_get());
+ 		atomic_inc(&dev_priv->vblank_count[pipe]);
++		spin_unlock_irqrestore(&dev_priv->irqmask_lock, irq_flags);
++		/* do not make VSYNC_WAIT callers wait for the flip worker */
++		wake_up_interruptible(&dev_priv->vsync_queue);
+ 		queue_work(vsync_wq, &dev_priv->vsync_event_work);
+ 	}
+ 
+diff -ruN --no-dereference a/drivers/external_drivers/intel_media/display/pnw/drv/sp_ltl089cl02_vid.c b/drivers/external_drivers/intel_media/display/pnw/drv/sp_ltl089cl02_vid.c
+--- a/drivers/external_drivers/intel_media/display/pnw/drv/sp_ltl089cl02_vid.c
++++ b/drivers/external_drivers/intel_media/display/pnw/drv/sp_ltl089cl02_vid.c
+@@ -21,6 +21,8 @@
+  * DEALINGS IN THE SOFTWARE.
+  */
+ 
++#include <linux/module.h>
++#include <linux/moduleparam.h>
+ #include "mdfld_dsi_dpi.h"
+ #include "mdfld_dsi_pkg_sender.h"
+ #include <linux/gpio.h>
+@@ -29,6 +31,15 @@
+ #include "psb_drv.h"
+ #include <asm/intel_scu_pmic.h>
+ 
++/*
++ * Switching the panel supply (gpio 86) on makes the eMMC lose its state:
++ * the next command times out and the card must be reset, with whatever was
++ * in its write cache lost. Keep the supply on while the screen is off.
++ */
++static bool keep_vdd = true;
++module_param(keep_vdd, bool, 0644);
++MODULE_PARM_DESC(keep_vdd, "Keep the panel supply on while the screen is off");
++
+ struct drm_display_mode *ltl089cl02_vid_get_config_mode(void);
+ static void ltl089cl02_vid_get_panel_info(int pipe, struct panel_info *pi);
+ static int mdfld_dsi_ltl089cl02_panel_reset(struct mdfld_dsi_config *dsi_config);
+@@ -155,7 +166,8 @@
+ 		mdfld_dsi_get_pkg_sender(dsi_config);
+         gpio_direction_output(0x67,0);
+ 	msleep(5);
+-        gpio_direction_output(0x56,0);
++	if (!keep_vdd)
++		gpio_direction_output(0x56,0);
+ 	msleep(0x12c);
+ 	mdfld_dsi_send_dpi_spk_pkg_hs(sender, 1);
+         msleep(0x64);        
+@@ -254,7 +266,8 @@
+ 	    if (ret) goto err;
+ 	  }
+ 	}
+-	intel_scu_ipc_iowrite8(0x62,8);
++	/* PWM0CLKDIV: 8 flickers visibly below 100% duty on this kernel, 1 does not. */
++	intel_scu_ipc_iowrite8(0x62,1);
+ 	intel_scu_ipc_iowrite8(0x61,0);
+ err:
+ 	intel_mid_panel_register(sp_ltl089cl02_vid_init);
+diff -ruN --no-dereference a/drivers/external_drivers/intel_media/graphics/sgx/services4/3rdparty/linux_framebuffer_drm/drmlfb_displayclass.c b/drivers/external_drivers/intel_media/graphics/sgx/services4/3rdparty/linux_framebuffer_drm/drmlfb_displayclass.c
+--- a/drivers/external_drivers/intel_media/graphics/sgx/services4/3rdparty/linux_framebuffer_drm/drmlfb_displayclass.c
++++ b/drivers/external_drivers/intel_media/graphics/sgx/services4/3rdparty/linux_framebuffer_drm/drmlfb_displayclass.c
+@@ -78,6 +78,8 @@
+ 	spinlock_t flip_commands_lock;
+ } display_flip_work_t;
+ 
++static struct workqueue_struct *display_flip_wq;
++
+ static void *gpvAnchor;
+ extern int drm_psb_3D_vblank;
+ 
+@@ -2333,7 +2335,7 @@
+ 
+ 	spin_unlock(&display_flip_work_t.flip_commands_lock);
+ 
+-	if (!queue_work(system_nrt_wq, &display_flip_work_t.flip_work))
++	if (!queue_work(display_flip_wq, &display_flip_work_t.flip_work))
+ 		DRM_INFO("Schedule work failed, too heavy system load?\n");
+ 
+ 	return IMG_TRUE;
+@@ -2928,6 +2930,11 @@
+ #endif
+ 
+ 
++	if (!display_flip_wq)
++		display_flip_wq = alloc_workqueue("pvr_flip",
++				WQ_UNBOUND | WQ_MEM_RECLAIM | WQ_HIGHPRI, 1);
++	if (!display_flip_wq)
++		return (MRST_ERROR_INIT_FAILURE);
+ 	INIT_WORK(&display_flip_work_t.flip_work, DisplayFlipWork);
+ 	display_flip_work_t.read_index = 0;
+ 	display_flip_work_t.write_index = 0;
+diff -ruN --no-dereference a/drivers/external_drivers/intel_media/graphics/sgx/services4/srvkm/env/linux/osfunc.c b/drivers/external_drivers/intel_media/graphics/sgx/services4/srvkm/env/linux/osfunc.c
+--- a/drivers/external_drivers/intel_media/graphics/sgx/services4/srvkm/env/linux/osfunc.c
++++ b/drivers/external_drivers/intel_media/graphics/sgx/services4/srvkm/env/linux/osfunc.c
+@@ -1157,7 +1157,8 @@
+ 
+ 	PVR_TRACE(("Installing MISR with cookie %p", pvSysData));
+ 
+-	psEnvData->psWorkQueue = create_singlethread_workqueue("pvr_workqueue");
++	psEnvData->psWorkQueue = alloc_workqueue("pvr_workqueue",
++				WQ_UNBOUND | WQ_MEM_RECLAIM | WQ_HIGHPRI, 1);
+ 
+ 	if (psEnvData->psWorkQueue == IMG_NULL)
+ 	{
+diff -ruN --no-dereference a/drivers/external_drivers/intel_media/graphics/sgx/services4/srvkm/env/linux/pvr_sync.c b/drivers/external_drivers/intel_media/graphics/sgx/services4/srvkm/env/linux/pvr_sync.c
+--- a/drivers/external_drivers/intel_media/graphics/sgx/services4/srvkm/env/linux/pvr_sync.c
++++ b/drivers/external_drivers/intel_media/graphics/sgx/services4/srvkm/env/linux/pvr_sync.c
+@@ -1206,7 +1206,8 @@
+ 		goto err_out;
+ 	}
+ 
+-	gpsWorkQueue = create_freezable_workqueue("pvr_sync_workqueue");
++	gpsWorkQueue = alloc_workqueue("pvr_sync_workqueue",
++			WQ_FREEZABLE | WQ_UNBOUND | WQ_MEM_RECLAIM | WQ_HIGHPRI, 1);
+ 	if(!gpsWorkQueue)
+ 	{
+ 		PVR_DPF((PVR_DBG_ERROR, "%s: Failed to create pvr_sync workqueue",
+diff -ruN --no-dereference a/drivers/input/touchscreen/ft5x0x_ts/ft5x0x_ts.c b/drivers/input/touchscreen/ft5x0x_ts/ft5x0x_ts.c
+--- a/drivers/input/touchscreen/ft5x0x_ts/ft5x0x_ts.c
++++ b/drivers/input/touchscreen/ft5x0x_ts/ft5x0x_ts.c
+@@ -695,7 +695,10 @@
+ 	pdata = (struct ft5x0x_platform_data *)(tsdata->client->dev.platform_data);
+ 
+ 	/*reset to enter active mode */
+-	//ft5x0x_ts_reset(tsdata->client, pdata->reset);
++#ifdef CONFIG_CASPER_T1E
++	/* the panel supply also feeds the touch controller, so it lost power */
++	ft5x0x_ts_reset(tsdata->client, pdata->reset);
++#endif
+ 
+ #ifdef I2C_FT5x26
+ 			i2c_cmd[0] = 0xeb;
+diff -ruN --no-dereference a/drivers/platform/x86/intel_scu_pmic.c b/drivers/platform/x86/intel_scu_pmic.c
+--- a/drivers/platform/x86/intel_scu_pmic.c
++++ b/drivers/platform/x86/intel_scu_pmic.c
+@@ -402,10 +402,12 @@
+ 	/* Initialize rpmsg instance */
+ 	init_rpmsg_instance(pmic_instance);
+ 
++#ifndef CONFIG_CASPER_T1E /* keep the 0x87 set by the T1E firmware */
+ 	// write 0xb6 to VCC122AON control register for power consumption issue
+ 	ret= intel_scu_ipc_iowrite8( VCC122AONCNT, 0xb6 );
+ 	if(ret)  dev_info(&rpdev->dev, "Set VCC122AON failed\n");
+ 	else     dev_info(&rpdev->dev, "Set VCC122AON to default value (0xb6)\n");
++#endif
+ 
+ 	/* Create debugfs for pmic regs */
+ 	scu_pmic_kobj = kobject_create_and_add(pmic_attr_group.name,
+diff -ruN --no-dereference a/drivers/power/power_supply_charger.c b/drivers/power/power_supply_charger.c
+--- a/drivers/power/power_supply_charger.c
++++ b/drivers/power/power_supply_charger.c
+@@ -603,6 +603,15 @@
+ 	if (!IS_BATTERY(psy))
+ 		return -EINVAL;
+ 
++#ifdef CONFIG_CASPER_T1E
++	/*
++	 * smb347 is not a charger of this framework (no PRESENT property), so
++	 * the code below always says "discharging" and overwrites the right
++	 * value that max17042 took from smb347_get_charging_status().
++	 */
++	return STATUS(psy);
++#endif
++
+ 	ret = get_bat_prop_cache(psy, &bat_prop);
+ 	if (ret)
+ 		return ret;
+diff -ruN --no-dereference a/drivers/staging/android/ion/Makefile b/drivers/staging/android/ion/Makefile
+--- a/drivers/staging/android/ion/Makefile
++++ b/drivers/staging/android/ion/Makefile
+@@ -5,3 +5,4 @@
+ obj-$(CONFIG_ION) += compat_ion.o
+ endif
+ obj-$(CONFIG_ION_TEGRA) += tegra/
++obj-$(CONFIG_CASPER_T1E) += ion_t1e.o
+diff -ruN --no-dereference a/drivers/staging/android/ion/ion.c b/drivers/staging/android/ion/ion.c
+--- a/drivers/staging/android/ion/ion.c
++++ b/drivers/staging/android/ion/ion.c
+@@ -1119,8 +1119,14 @@
+ 		return 0;
+ 	}
+ 
++#ifndef CONFIG_CASPER_T1E
++	/*
++	 * T1E: system heap pages are plain write-back RAM, so x86 PAT refuses
++	 * the write-combining request, logs it and maps write-back anyway.
++	 */
+ 	if (!(buffer->flags & ION_FLAG_CACHED))
+ 		vma->vm_page_prot = pgprot_writecombine(vma->vm_page_prot);
++#endif
+ 
+ 	mutex_lock(&buffer->lock);
+ 	/* now map it to userspace */
+diff -ruN --no-dereference a/drivers/staging/android/ion/ion_t1e.c b/drivers/staging/android/ion/ion_t1e.c
+--- a/drivers/staging/android/ion/ion_t1e.c
++++ b/drivers/staging/android/ion/ion_t1e.c
+@@ -0,0 +1,30 @@
++/* Casper T1E: one page-based system heap, used by Android software codecs. */
++#include <linux/err.h>
++#include <linux/init.h>
++#include <linux/kernel.h>
++#include "ion.h"
++#include "ion_priv.h"
++
++static int __init ion_t1e_init(void)
++{
++	static struct ion_platform_heap data = {
++		.type = ION_HEAP_TYPE_SYSTEM,
++		.id = ION_HEAP_TYPE_SYSTEM,
++		.name = "system",
++	};
++	struct ion_device *idev;
++	struct ion_heap *heap;
++
++	idev = ion_device_create(NULL);
++	if (IS_ERR_OR_NULL(idev))
++		return idev ? PTR_ERR(idev) : -ENOMEM;
++	heap = ion_heap_create(&data);
++	if (IS_ERR_OR_NULL(heap)) {
++		ion_device_destroy(idev);
++		return heap ? PTR_ERR(heap) : -ENOMEM;
++	}
++	ion_device_add_heap(idev, heap);
++	pr_info("ion: T1E system heap registered\n");
++	return 0;
++}
++device_initcall(ion_t1e_init);
+diff -ruN --no-dereference a/fs/sdcardfs/derived_perm.c b/fs/sdcardfs/derived_perm.c
+--- a/fs/sdcardfs/derived_perm.c
++++ b/fs/sdcardfs/derived_perm.c
+@@ -283,7 +283,7 @@
+ 	 * PERM_ANDROID_MEDIA, or PERM_ANDROID_DATA. This happens at a depth of
+ 	 * at most 3.
+ 	 */
+-	WARN(depth > 3, "%s: Max expected depth exceeded!\n", __func__);
++	WARN_ONCE(depth > 3, "%s: Max expected depth exceeded!\n", __func__);
+ 	spin_lock_nested(&dentry->d_lock, depth);
+ 	if (!dentry->d_inode) {
+ 		spin_unlock(&dentry->d_lock);
+diff -ruN --no-dereference a/include/uapi/linux/android/binder.h b/include/uapi/linux/android/binder.h
+--- a/include/uapi/linux/android/binder.h
++++ b/include/uapi/linux/android/binder.h
+@@ -39,6 +39,7 @@
+ enum {
+ 	FLAT_BINDER_FLAG_PRIORITY_MASK = 0xff,
+ 	FLAT_BINDER_FLAG_ACCEPTS_FDS = 0x100,
++	FLAT_BINDER_FLAG_TXN_SECURITY_CTX = 0x1000,
+ };
+ 
+ #ifdef BINDER_IPC_32BIT
+@@ -250,6 +251,11 @@
+ 	} data;
+ };
+ 
++struct binder_transaction_data_secctx {
++	struct binder_transaction_data transaction_data;
++	binder_uintptr_t secctx;
++};
++
+ struct binder_transaction_data_sg {
+ 	struct binder_transaction_data transaction_data;
+ 	binder_size_t buffers_size;
+@@ -285,6 +291,7 @@
+ 	BR_OK = _IO('r', 1),
+ 	/* No parameters! */
+ 
++	BR_TRANSACTION_SEC_CTX = _IOR('r', 2, struct binder_transaction_data_secctx),
+ 	BR_TRANSACTION = _IOR('r', 2, struct binder_transaction_data),
+ 	BR_REPLY = _IOR('r', 3, struct binder_transaction_data),
+ 	/*
+diff -ruN --no-dereference a/kernel/audit.c b/kernel/audit.c
+--- a/kernel/audit.c
++++ b/kernel/audit.c
+@@ -75,7 +75,11 @@
+ #define AUDIT_DISABLED		-1
+ #define AUDIT_UNINITIALIZED	0
+ #define AUDIT_INITIALIZED	1
+-static int	audit_initialized;
++/*
++ * T1E: SELinux is permissive here, so every denial became a log line and logd
++ * spent CPU on thousands of them. Off unless booted with audit=1.
++ */
++static int	audit_initialized = AUDIT_DISABLED;
+ 
+ #define AUDIT_OFF	0
+ #define AUDIT_ON	1
+@@ -951,6 +955,8 @@
+ 	audit_default = !!simple_strtol(str, NULL, 0);
+ 	if (!audit_default)
+ 		audit_initialized = AUDIT_DISABLED;
++	else if (audit_initialized == AUDIT_DISABLED)
++		audit_initialized = AUDIT_UNINITIALIZED;
+ 
+ 	printk(KERN_INFO "audit: %s", audit_default ? "enabled" : "disabled");
+ 
+diff -ruN --no-dereference a/kernel/power/main.c b/kernel/power/main.c
+--- a/kernel/power/main.c
++++ b/kernel/power/main.c
+@@ -360,10 +360,19 @@
+ 	state = decode_state(buf, n);
+ 	if (state < PM_SUSPEND_MAX) {
+ #ifdef CONFIG_EARLYSUSPEND
+-		if (state == PM_SUSPEND_ON || pm_states[state].state) {
+-			error = 0;
++		/*
++		 * Android 14 writes "mem" and expects the suspend to happen inside
++		 * this write; it never writes "on". Going through early suspend
++		 * left the touch interrupt off for good and made the kernel retry on
++		 * its own while the suspend service slept in wakeup_count.
++		 */
++		if (state == PM_SUSPEND_ON) {
+ 			request_suspend_state(state);
+-		}
++			error = 0;
++		} else if (pm_states[state].state)
++			error = pm_suspend(state);
++		else
++			error = -EINVAL;
+ #else
+ 		error = pm_suspend(state);
+ #endif
+diff -ruN --no-dereference a/kernel/sysctl.c b/kernel/sysctl.c
+--- a/kernel/sysctl.c
++++ b/kernel/sysctl.c
+@@ -131,6 +131,7 @@
+ static int __maybe_unused three = 3;
+ static unsigned long one_ul = 1;
+ static int one_hundred = 100;
++static int two_hundred = 200;
+ #ifdef CONFIG_PRINTK
+ static int ten_thousand = 10000;
+ #endif
+@@ -1209,7 +1210,7 @@
+ 		.mode		= 0644,
+ 		.proc_handler	= proc_dointvec_minmax,
+ 		.extra1		= &zero,
+-		.extra2		= &one_hundred,
++		.extra2		= &two_hundred,
+ 	},
+ #ifdef CONFIG_HUGETLB_PAGE
+ 	{
+diff -ruN --no-dereference a/mm/vmscan.c b/mm/vmscan.c
+--- a/mm/vmscan.c
++++ b/mm/vmscan.c
+@@ -12,6 +12,7 @@
+  */
+ 
+ #include <linux/mm.h>
++#include <linux/moduleparam.h>
+ #include <linux/module.h>
+ #include <linux/gfp.h>
+ #include <linux/kernel_stat.h>
+@@ -1680,6 +1681,14 @@
+ };
+ 
+ /*
++ * The stock rule reclaims only file pages while the inactive file list is the
++ * longer one. With zram as swap that evicts code that must be read back from
++ * eMMC while most of the swap stays empty. 1 restores the stock rule.
++ */
++static bool file_first;
++module_param(file_first, bool, 0644);
++
++/*
+  * Determine how aggressively the anon and file LRU lists should be
+  * scanned.  The relative value of each set of LRU lists is determined
+  * by looking at the fraction of the pages scanned we did rotate back
+@@ -1768,7 +1777,7 @@
+ 	 * There is enough inactive page cache, do not reclaim
+ 	 * anything from the anonymous working set right now.
+ 	 */
+-	if (!inactive_file_is_low(lruvec)) {
++	if (file_first && !inactive_file_is_low(lruvec)) {
+ 		scan_balance = SCAN_FILE;
+ 		goto out;
+ 	}
+diff -ruN --no-dereference a/net/socket.c b/net/socket.c
+--- a/net/socket.c
++++ b/net/socket.c
+@@ -889,8 +889,13 @@
+ {
+ 	struct socket *sock = file->private_data;
+ 
+-	if (unlikely(!sock->ops->splice_read))
+-		return -EINVAL;
++	if (unlikely(!sock->ops->splice_read)) {
++		/* Unix sockets: copy, as Android's FileUtils expects.
++		 * sock_aio_read() only accepts position 0. */
++		loff_t pos = 0;
++
++		return default_file_splice_read(file, &pos, pipe, len, flags);
++	}
+ 
+ 	return sock->ops->splice_read(sock, ppos, pipe, len, flags);
+ }
+diff -ruN --no-dereference a/sound/soc/intel/board/ctp_common.c b/sound/soc/intel/board/ctp_common.c
+--- a/sound/soc/intel/board/ctp_common.c
++++ b/sound/soc/intel/board/ctp_common.c
+@@ -26,6 +26,7 @@
+ 
+ #define pr_fmt(fmt) KBUILD_MODNAME ":%s: " fmt, __func__
+ 
++#include <linux/lnw_gpio.h>
+ #include <linux/module.h>
+ #include <linux/delay.h>
+ #include <linux/platform_device.h>
+@@ -88,7 +89,8 @@
+ 		.jack_status_check = ctp_soc_jack_gpio_detect,
+ #ifdef CONFIG_CASPER_T1E
+ 		.invert = true,
+-		.irq_flags = IRQF_TRIGGER_FALLING,
++		/* stock leaves irq_flags 0, i.e. both edges: insert is rising */
++		.irq_flags = IRQF_TRIGGER_FALLING | IRQF_TRIGGER_RISING,
+ #endif
+ 	},
+ 	[CTP_BTN_GPIO] = {
+@@ -243,11 +245,71 @@
+ 	return 0;
+ }
+ 
++/*
++ * The Casper T1E powers its speaker amplifier from GPIO 114. The stock kernel
++ * picks this path when the board pins 72/77/76/79 read 5 or 10 and selects the
++ * gain mode with three rising edges, 2 us apart.
++ */
++#define T1E_AMP_GPIO	114
++
++static bool t1e_amp_present(void)
++{
++	static const int pins[] = { 72, 77, 76, 79 };
++	static int version = -1;
++	int i, v = 0;
++
++	if (version >= 0)
++		return version == 5 || version == 10;
++	for (i = 0; i < ARRAY_SIZE(pins); i++) {
++		lnw_gpio_set_alt(pins[i], 0 /* plain GPIO */);
++		if (gpio_request_one(pins[i], GPIOF_IN, "board_version")) {
++			pr_err("board version pin %d is busy\n", pins[i]);
++			return false;
++		}
++		v = v << 1 | !!gpio_get_value(pins[i]);
++		gpio_free(pins[i]);
++	}
++	if (v == 5 || v == 10) {
++		lnw_gpio_set_alt(T1E_AMP_GPIO, 0 /* plain GPIO */);
++		if (gpio_request_one(T1E_AMP_GPIO, GPIOF_OUT_INIT_LOW, "audio_amp")) {
++			pr_err("speaker amplifier pin is busy\n");
++			return false;
++		}
++	}
++	version = v;
++	pr_info("audio board version %d\n", v);
++	return version == 5 || version == 10;
++}
++
++static void t1e_amp_set(bool on)
++{
++	unsigned long flags;
++	int i;
++
++	gpio_set_value(T1E_AMP_GPIO, 0);
++	if (!on)
++		return;
++	udelay(500);
++	local_irq_save(flags);
++	for (i = 0; i < 3; i++) {
++		gpio_set_value(T1E_AMP_GPIO, 0);
++		udelay(2);
++		gpio_set_value(T1E_AMP_GPIO, 1);
++		udelay(2);
++	}
++	local_irq_restore(flags);
++}
++
+ int ctp_amp_event(struct snd_soc_dapm_widget *w,
+ 			struct snd_kcontrol *k, int event)
+ {
+ 	int ret;
+ 
++	if (t1e_amp_present()) {
++		t1e_amp_set(SND_SOC_DAPM_EVENT_ON(event));
++		return 0;
++	}
++
+ 	if (SND_SOC_DAPM_EVENT_ON(event)) {
+ 		/*Enable  IHFAMP_SD_N  GPIO */
+ 		ret = intel_scu_ipc_iowrite8(GPIOHVCTL, GPIO_AMP_ON);

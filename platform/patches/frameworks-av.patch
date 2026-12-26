@@ -1,0 +1,74 @@
+diff -ruN a/media/libstagefright/ACodec.cpp b/media/libstagefright/ACodec.cpp
+--- a/media/libstagefright/ACodec.cpp
++++ b/media/libstagefright/ACodec.cpp
+@@ -5316,10 +5316,20 @@
+                                             OMX_IndexConfigCommonOutputCrop :
+                                             OMX_IndexConfigCommonInputCrop),
+                                     &rect, sizeof(rect)) != OK) {
++                            mCropPending =
++                                    videoDef->eColorFormat == (OMX_COLOR_FORMATTYPE)0x7FA00E00;
+                             rect.nLeft = 0;
+                             rect.nTop = 0;
+                             rect.nWidth = videoDef->nFrameWidth;
+                             rect.nHeight = videoDef->nFrameHeight;
++                            // After a resolution change the port reports the 32-aligned frame height,
++                            // while the slice height still holds the real one (640x384, slice 356).
++                            if (mCropPending) {
++                                mVedHeight = videoDef->nSliceHeight > 0 &&
++                                        videoDef->nSliceHeight < videoDef->nFrameHeight
++                                        ? videoDef->nSliceHeight : 0;
++                                if (mVedHeight > 0) rect.nHeight = mVedHeight;
++                            }
+                         }
+ 
+                         // Intel Clovertrail+ OMXVideoDecoderBase::GetDecoderOutputCropSpecific()
+@@ -5342,8 +5352,24 @@
+                                     rect.nHeight = videoDef->nFrameHeight;
+                                 }
+                             }
++                            // Same double subtraction, but with an aligned frame size.
++                            if (mVedHeight > 0 &&
++                                    rect.nHeight == 2 * mVedHeight - ((mVedHeight + 15) & ~15u)) {
++                                rect.nHeight = mVedHeight;
++                            }
++                            if (rect.nLeft == 0 && (videoDef->nFrameWidth & 15) == 0 &&
++                                    rect.nWidth < videoDef->nFrameWidth &&
++                                    videoDef->nFrameWidth - rect.nWidth < 32) {
++                                rect.nWidth = (videoDef->nFrameWidth + rect.nWidth) / 2;
++                            }
+                         }
+ 
++                        if (videoDef->eColorFormat == (OMX_COLOR_FORMATTYPE)0x7FA00E00) {
++                            ALOGI("T1E crop: frame %ux%u slice %u rect %d,%d %ux%u pending %d",
++                                    videoDef->nFrameWidth, videoDef->nFrameHeight,
++                                    videoDef->nSliceHeight, rect.nLeft, rect.nTop,
++                                    rect.nWidth, rect.nHeight, mCropPending);
++                        }
+                         if (rect.nLeft < 0 || rect.nTop < 0 ||
+                             rect.nWidth == 0 || rect.nHeight == 0 ||
+                             rect.nLeft + rect.nWidth > videoDef->nFrameWidth ||
+@@ -6717,6 +6743,10 @@
+ 
+             sp<MediaCodecBuffer> buffer = info->mData;
+ 
++            if (mCodec->mCropPending && rangeLength > 0) {
++                mCodec->mCropPending = false;
++                mCodec->onOutputFormatChanged();
++            }
+             if (mCodec->mOutputFormat != mCodec->mLastOutputFormat && rangeLength > 0) {
+                 // pretend that output format has changed on the first frame (we used to do this)
+                 if (mCodec->mBaseOutputFormat == mCodec->mOutputFormat) {
+diff -ruN a/media/libstagefright/include/media/stagefright/ACodec.h b/media/libstagefright/include/media/stagefright/ACodec.h
+--- a/media/libstagefright/include/media/stagefright/ACodec.h
++++ b/media/libstagefright/include/media/stagefright/ACodec.h
+@@ -267,6 +267,10 @@
+     sp<ANativeWindow> mNativeWindow;
+     int mNativeWindowUsageBits;
+     android_native_rect_t mLastNativeWindowCrop;
++    // T1E: the output crop was asked for before the Intel decoder knew it; ask again on the next frame.
++    bool mCropPending = false;
++    // True picture height, which the decoder only reports (as slice height) at that moment.
++    uint32_t mVedHeight = 0;
+     int32_t mLastNativeWindowDataSpace;
+     HDRStaticInfo mLastHDRStaticInfo;
+     sp<ABuffer> mHdr10PlusScratchBuffer;

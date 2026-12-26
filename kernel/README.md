@@ -10,7 +10,9 @@ patches/0001-t1e-kernel-initial.patch   first pass, superseded by the next file:
 patches/t1e-kernel-all.patch.gz          full driver port (adds smb347 charger, max17047 gauge,
                                           cs42l73 audio, BCM4330 Wi-Fi/BT, ov5645/ov2675 cameras)
 patches/t1e-kernel-final.patch           kexec, charger, Wi-Fi, display and touch fixes
-late-changes/                             edits made after that, kernels #10 to #24
+patches/t1e-kernel-late.patch            all later edits, up to the published build #24
+history/                                  the same later edits, step by step (#10 to #24)
+config/config-24                          full configuration of the published kernel
 config/t1e_defconfig                      defconfig: KEXEC + the drivers above
 config/t1e_defconfig-v2                   iteration with later tweaks
 build/kb.sh                               one-shot build helper
@@ -26,20 +28,31 @@ This old kernel needs an **old toolchain — GCC 4.9** (newer GCCs miscompile it
    ```sh
    zcat patches/t1e-kernel-all.patch.gz | git apply
    git apply patches/t1e-kernel-final.patch
+   patch -d kernel/asus/T00F -p1 < patches/t1e-kernel-late.patch
    ```
-3. Use `config/t1e_defconfig` as `.config`.
+3. Use `config/config-24` as `.config`. It is the exact configuration of the published kernel.
 4. Build with the GCC 4.9 cross/host toolchain (see `build/kb.sh` for the exact
    invocation; adjust the toolchain path to your machine).
 
 Output is a `bzImage` (~6.3 MB). It is published on the [Releases](../../releases)
 page, not committed here.
 
-## Later changes (#10 to #24)
+## Is the published kernel really this source?
 
-The published `bzImage-t1e` is build #24. The edits between the patches above and that
-build are in [`late-changes/`](late-changes/), as the scripts that made them. Run on the
-build host in number order, they edit the source tree and then build it. The paths in them
-belong to that host, so treat them as a record.
+Yes. On 27 Dec 2026 we built the base project plus the three patches again, from a clean
+copy, and compared the result with build #24 before its host name was edited. The unpacked
+kernel is 14,361,888 bytes and 44 of them differ:
+
+- the build time inside the Wi-Fi driver, twice,
+- three file dates in the built-in start-up archive,
+- the build ID, which is computed from the rest.
+
+`System.map` and `.config` are identical.
+
+## How it got there (#10 to #24)
+
+[`history/`](history/) keeps the scripts that made the later edits, one per build. You do not
+need them: `t1e-kernel-late.patch` holds the result. Their paths belong to the old build host.
 
 | Build | Change |
 |---|---|
@@ -54,10 +67,6 @@ belong to that host, so treat them as a record.
 | 20 | `keep_vdd` (eMMC errors) |
 | 21 | `file_first` and the higher `swappiness` limit |
 | 22–24 | Suspend and Bluetooth wake (`kernel22-24.patch`) |
-
-> **Missing:** the four patch files that `kernel19.sh` applies (`01-vsync-irq-timestamp`,
-> `02-highpri-display-workqueues`, `03-pvr-page-pool`, `04-atom-usercopy-kconfig`) are not
-> in this repository yet, so build #24 cannot be reproduced exactly from it.
 
 ## Key device-specific points
 

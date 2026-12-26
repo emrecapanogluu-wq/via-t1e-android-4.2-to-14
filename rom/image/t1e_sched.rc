@@ -1,0 +1,19 @@
+# T1E: measured live 2026-12-25 with ab-sched.sh (5 alternating rounds): fewer janky frames under load.
+# All cpuctl groups had 1024 shares, so background work competed equally with the app on screen.
+# Realtime (SCHED_FIFO) SurfaceFlinger was tried too and gave nothing, so it stays off.
+on post-fs
+    write /dev/cpuctl/foreground/cpu.shares 4096
+    write /dev/cpuctl/top-app/cpu.shares 8192
+    write /dev/cpuctl/background/cpu.shares 102
+    write /dev/cpuctl/system-background/cpu.shares 512
+    write /dev/cpuctl/dex2oat/cpu.shares 102
+
+# init.power.redhookbay.rc pins system-background (SurfaceFlinger) to CPUs 0-1 (one physical core)
+# on sys.boot_completed; dev.bootcomplete is set just after it, so this wins.
+on property:dev.bootcomplete=1
+    write /dev/cpuset/system-background/cpus 0-3
+
+# Informational kernel lines cost ~0.5 ms each on the hidden framebuffer console,
+# with interrupts off. They stay in dmesg; warnings and worse still reach ramoops.
+on post-fs
+    write /proc/sys/kernel/printk "4 4 1 7"
